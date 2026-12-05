@@ -1,0 +1,11 @@
+{
+  "app": { "nume": "Buget de acasă" },
+  "nav": { "acasa": "Acasă", "cheltuieli": "Cheltuieli", "scadente": "Scadențe", "gospodarie": "Gospodărie" },
+  "common": { "se_incarca": "Se încarcă…", "adauga": "Adaugă", "sterge": "Șterge", "iesire": "Ieși din cont", "gol": "Nimic aici încă." },
+  "auth": { "intrare": "Intră în cont", "inregistrare": "Creează cont", "nume": "Nume complet", "email": "Adresa de e-mail", "parola": "Parola", "ai_cont": "Ai deja cont? Intră", "nu_ai_cont": "Nu ai cont? Creează unul", "verifica_email": "Ți-am trimis un e-mail. Confirmă adresa, apoi intră în cont." },
+  "home": { "luna": "Cheltuit luna aceasta", "urmatoarele": "Scadențe următoare", "nicio": "Nicio scadență neplătită." },
+  "exp": { "descriere": "Descriere", "suma": "Sumă (lei)", "categorie": "Categorie", "data": "Dată", "platit_de": "Plătit de", "imparte": "Împarte egal între membri", "fara_cat": "Fără categorie", "impartit": "împărțită" },
+  "bills": { "titlu": "Denumire", "suma": "Sumă (lei)", "scadenta": "Scadență", "recurenta": "Repetare", "plateste": "Marchează plătită", "platita": "Plătită", "nu": "Nu se repetă", "lunar": "Lunar", "trimestrial": "Trimestrial", "anual": "Anual" },
+  "members": { "titlu": "Membri", "solduri": "Solduri", "primeste": "primește", "datoreaza": "datorează", "la_zi": "la zi", "invita": "Invită un membru", "email": "Adresa de e-mail a invitatului", "trimite": "Creează invitația", "link": "Trimite-i acest link:", "achita": "Înregistrează o achitare", "catre": "Către", "suma": "Sumă (lei)", "achitat": "Am achitat", "proprietar": "proprietar", "membru": "membru" },
+  "errors": { "generica": "A apărut o eroare. Încearcă din nou.", "login": "E-mail sau parolă incorectă.", "existent": "Există deja un cont cu acest e-mail.", "parola_scurta": "Parola trebuie să aibă cel puțin 6 caractere.", "neconfirmat": "Confirmă mai întâi adresa de e-mail." }
+}

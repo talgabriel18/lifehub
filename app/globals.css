@@ -1,0 +1,25 @@
+:root{--bg:#EEF1EC;--ink:#16241F;--mut:#5B6B64;--line:#CBD3CC;--acc:#1E6B57;--warn:#B45309;--bad:#B3261E;--card:#FBFCFA}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,.hero strong{font-family:"Iowan Old Style",Palatino,Georgia,serif;font-weight:600}
+h1{font-size:1.25rem;margin:0}h2{font-size:1.1rem;margin:1.5rem 0 .5rem}
+.shell{max-width:640px;margin:0 auto;min-height:100dvh;padding:0 1rem 5.5rem}
+header{display:flex;justify-content:space-between;align-items:center;padding:1rem 0}
+.hero{padding:1.5rem 0 .5rem}.hero p{margin:0;color:var(--mut)}.hero strong{display:block;font-size:2.8rem;line-height:1.1;color:var(--acc)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;justify-content:space-between;gap:.75rem;align-items:center;padding:.7rem 0;border-bottom:1px solid var(--line)}
+li small,.muted{color:var(--mut)}li .sum{font-variant-numeric:tabular-nums;text-align:right}
+.late{color:var(--bad)}.pos{color:var(--acc)}.neg{color:var(--warn)}
+form{display:grid;gap:.6rem;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem;margin:.5rem 0}
+label{display:grid;gap:.2rem;font-size:.9rem;color:var(--mut)}label.chk{display:flex;gap:.5rem;align-items:center}
+input,select,button{font:inherit;padding:.65rem .7rem;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+button{background:var(--acc);color:#fff;border-color:var(--acc);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line);padding:.4rem .7rem;font-size:.9rem}
+button.mini{padding:.3rem .6rem;font-size:.85rem}
+:focus-visible{outline:3px solid #F0B429;outline-offset:2px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;border-radius:0;color:var(--mut);padding:.9rem .2rem;font-size:.85rem}
+nav button.on{color:var(--acc);font-weight:700;box-shadow:inset 0 3px var(--acc)}
+.err{background:#FBE9E7;color:var(--bad);padding:.6rem .8rem;border-radius:8px}
+.center{text-align:center;padding:3rem 1rem}.auth{max-width:380px;margin:0 auto;padding:2.5rem 1rem}
+.link{word-break:break-all;background:#fff;border:1px dashed var(--acc);padding:.6rem;border-radius:8px}
