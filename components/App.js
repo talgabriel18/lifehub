@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState, useCallback } from 'react';
-import { supabase } from '@/lib/supabase';
+import { supabase, configurat } from '@/lib/supabase';
 import { t, errMsg } from '@/lib/t';
 import { formatLei, formatData, azi, addMonths } from '@/lib/format';
 import Auth from './Auth';
@@ -16,6 +16,7 @@ export default function App() {
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => data.subscription.unsubscribe();
   }, []);
+  if (!configurat) return <p className="center">Aplicația nu este configurată: lipsesc cheile Supabase.</p>;
   if (session === undefined) return <p className="center">{t('common.se_incarca')}</p>;
   if (!session) return <Auth />;
   return <Main user={session.user} />;
