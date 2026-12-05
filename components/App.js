@@ -4,54 +4,121 @@ import { supabase, configurat } from '@/lib/supabase';
 import { t, errMsg } from '@/lib/t';
 import { formatLei, formatData, azi, addMonths } from '@/lib/format';
 import Auth from './Auth';
+import Utilitati from './Utilitati';
+import Rapoarte from './Rapoarte';
+import Cont, { PoartaMfa } from './Cont';
 
-const TABS = ['acasa', 'cheltuieli', 'scadente', 'gospodarie'];
+const TABS = ['acasa', 'cheltuieli', 'utilitati', 'rapoarte', 'cont'];
 const RECUR = { none: 'bills.nu', monthly: 'bills.lunar', quarterly: 'bills.trimestrial', yearly: 'bills.anual' };
 const ICONE = {
   acasa: 'M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z',
   cheltuieli: 'M3 7h15a3 3 0 013 3v8a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l11-4v4M16 14h2',
-  scadente: 'M5 4h14a1 1 0 011 1v15a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zM4 9h16M8 2v4M16 2v4',
-  gospodarie: 'M16 20v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M9.5 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM21 20v-1a4 4 0 00-3-3.9M15 4.2a3.5 3.5 0 010 6.6',
+  utilitati: 'M13 2L4 14h7l-1 8 9-12h-7z',
+  rapoarte: 'M4 20V10M10 20V4M16 20v-8M22 20H2',
+  cont: 'M20 21v-1a5 5 0 00-5-5H9a5 5 0 00-5 5v1M12 11a4 4 0 100-8 4 4 0 000 8z',
 };
 const num = (v) => { const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 
 export default function App() {
   const [session, setSession] = useState(undefined);
+  const [aal, setAal] = useState(null);
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => data.subscription.unsubscribe();
   }, []);
+  const uid = session?.user?.id;
+  useEffect(() => {
+    if (!uid) { setAal(null); return; }
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel().then(({ data }) =>
+      setAal(data && data.nextLevel === 'aal2' && data.currentLevel !== 'aal2' ? 'mfa' : 'ok'));
+  }, [uid]);
   if (!configurat) return <p className="center">Aplicația nu este configurată: lipsesc cheile Supabase.</p>;
   if (session === undefined) return <p className="center">{t('common.se_incarca')}</p>;
   if (!session) return <Auth />;
+  if (aal === null) return <p className="center">{t('common.se_incarca')}</p>;
+  if (aal === 'mfa') return <PoartaMfa gata={() => setAal('ok')} />;
   return <Main user={session.user} />;
+}
+
+function useCount(val) {
+  const [x, setX] = useState(0);
+  useEffect(() => {
+    let raf, start;
+    const pas = (ts) => {
+      start = start || ts;
+      const p = Math.min((ts - start) / 700, 1);
+      setX(val * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) raf = requestAnimationFrame(pas);
+    };
+    raf = requestAnimationFrame(pas);
+    return () => cancelAnimationFrame(raf);
+  }, [val]);
+  return x;
+}
+
+function Mementouri({ lista, utilities, faGata, deschide }) {
+  if (!lista.length) return null;
+  const nume = (r) => utilities.find((u) => u.id === r.utility_id)?.name;
+  return (
+    <section className="memento">
+      <h2>{t('memento.titlu')}</h2>
+      {lista.map((r) => (
+        <div key={r.id} className="mem">
+          <div><b>{r.title || t('memento.tip_' + r.kind)}</b>{nume(r) ? <small> · {nume(r)}</small> : null}<p>{t('memento.intrebare_' + r.kind)}</p></div>
+          <div className="acts">
+            {r.utility_id && <button className="mini" onClick={() => deschide(r)}>{t('memento.deschide')}</button>}
+            <button className="ghost mini" onClick={() => faGata(r.id)}>{t('memento.gata')}</button>
+          </div>
+        </div>))}
+    </section>
+  );
 }
 
 function Main({ user }) {
   const [tab, setTab] = useState('acasa');
+  const [sub, setSub] = useState('cheltuieli');
   const [hh, setHh] = useState(null);
+  const [hhs, setHhs] = useState([]);
+  const [profil, setProfil] = useState({ first_name: '', last_name: '', full_name: '' });
   const [members, setMembers] = useState([]);
   const [cats, setCats] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [bills, setBills] = useState([]);
   const [bal, setBal] = useState([]);
+  const [utilities, setUtilities] = useState([]);
+  const [readings, setReadings] = useState([]);
+  const [reminders, setReminders] = useState([]);
+  const [sel, setSel] = useState(null);
   const [err, setErr] = useState('');
 
   const load = useCallback(async (hid) => {
-    const [c, e, b, m, bl] = await Promise.all([
+    const [c, e, b, m, bl, ut, rd, rm] = await Promise.all([
       supabase.from('categories').select('*').eq('household_id', hid).eq('kind', 'expense').order('name'),
-      supabase.from('expenses').select('*').eq('household_id', hid).order('expense_date', { ascending: false }).limit(200),
+      supabase.from('expenses').select('*').eq('household_id', hid).order('expense_date', { ascending: false }).limit(500),
       supabase.from('bills').select('*').eq('household_id', hid).order('due_date'),
       supabase.from('household_members').select('user_id,role').eq('household_id', hid),
       supabase.rpc('household_balances', { hid }),
+      supabase.from('utilities').select('*').eq('household_id', hid).order('created_at'),
+      supabase.from('utility_readings').select('*').eq('household_id', hid).order('period', { ascending: false }),
+      supabase.from('reminders').select('*').eq('household_id', hid).order('day_of_month'),
     ]);
     const ids = (m.data || []).map((x) => x.user_id);
     const p = await supabase.from('profiles').select('id,full_name').in('id', ids);
     const nume = Object.fromEntries((p.data || []).map((x) => [x.id, x.full_name]));
     setCats(c.data || []); setExpenses(e.data || []); setBills(b.data || []); setBal(bl.data || []);
+    setUtilities(ut.data || []); setReadings(rd.data || []); setReminders(rm.data || []);
     setMembers((m.data || []).map((x) => ({ ...x, name: nume[x.user_id] || '—' })));
   }, []);
+
+  const loadProfil = useCallback(async () => {
+    const { data } = await supabase.from('profiles').select('first_name,last_name,full_name').eq('id', user.id).single();
+    if (data) setProfil(data);
+  }, [user.id]);
+  const loadHhs = useCallback(async () => {
+    const { data } = await supabase.from('household_members').select('role, households(id,name)').eq('user_id', user.id);
+    setHhs((data || []).filter((x) => x.households).map((x) => ({ id: x.households.id, name: x.households.name, role: x.role })));
+  }, [user.id]);
 
   useEffect(() => {
     (async () => {
@@ -65,26 +132,49 @@ function Main({ user }) {
       const ids = (data || []).map((r) => r.household_id);
       const saved = localStorage.getItem('hh');
       setHh(ids.includes(saved) ? saved : ids[0] || null);
+      loadHhs(); loadProfil();
     })();
-  }, [user.id]);
+  }, [user.id, loadHhs, loadProfil]);
 
   useEffect(() => { if (hh) load(hh); }, [hh, load]);
   const reload = () => load(hh);
-  const p = { hh, user, members, cats, expenses, bills, bal, reload, setErr };
+  const schimba = (id) => { localStorage.setItem('hh', id); setSel(null); setHh(id); };
+
+  const toate = [...expenses, ...readings.map((r) => ({
+    id: 'r' + r.id, expense_date: r.period, amount: r.amount, label: utilities.find((u) => u.id === r.utility_id)?.name,
+  }))];
+  const ziua = Number(azi().slice(8, 10));
+  const luna1 = azi().slice(0, 8) + '01';
+  const mementouri = reminders.filter((r) => r.active && r.day_of_month <= ziua && (!r.last_done || r.last_done < luna1));
+  async function faGata(id) { await supabase.from('reminders').update({ last_done: azi() }).eq('id', id); reload(); }
+  function deschide(r) { setSel(r.utility_id); setTab('utilitati'); }
+
+  const p = { hh, user, members, cats, expenses, bills, bal, utilities, readings, reminders, reload, setErr };
 
   return (
     <div className="shell">
       <header>
         <div className="brand"><span className="logo">L</span><h1>{t('app.nume')}</h1></div>
-        <button className="ghost" onClick={() => supabase.auth.signOut()}>{t('common.iesire')}</button>
       </header>
       {err && <p className="err" onClick={() => setErr('')}>{err}</p>}
-      <main>
+      <main key={tab}>
         {!hh ? <p className="muted">{t('common.se_incarca')}</p>
-          : tab === 'acasa' ? <Home {...p} />
-          : tab === 'cheltuieli' ? <Expenses {...p} />
-          : tab === 'scadente' ? <Bills {...p} />
-          : <Members {...p} />}
+          : tab === 'acasa' ? (<>
+              <Mementouri lista={mementouri} utilities={utilities} faGata={faGata} deschide={deschide} />
+              <Home {...p} expenses={toate} />
+            </>)
+          : tab === 'cheltuieli' ? (<>
+              <div className="seg">{['cheltuieli', 'scadente'].map((k) => (
+                <button key={k} className={sub === k ? 'on' : ''} onClick={() => setSub(k)}>{t('sub.' + k)}</button>))}</div>
+              {sub === 'cheltuieli' ? <Expenses {...p} /> : <Bills {...p} />}
+            </>)
+          : tab === 'utilitati' ? <Utilitati {...p} sel={sel} setSel={setSel} />
+          : tab === 'rapoarte' ? <Rapoarte expenses={expenses} readings={readings} utilities={utilities} cats={cats} />
+          : (
+            <Cont user={user} profil={profil} hhs={hhs} hh={hh} schimba={schimba} reloadHhs={loadHhs}
+              reloadProfil={loadProfil} reload={reload} setErr={setErr}>
+              <Members {...p} />
+            </Cont>)}
       </main>
       <nav>
         {TABS.map((k) => (
@@ -112,11 +202,14 @@ function Home({ expenses, bills, members, cats, user }) {
   const curent = serie[5].v, trecut = serie[4].v;
   const dif = trecut > 0 ? Math.round(((curent - trecut) / trecut) * 100) : null;
   const max = Math.max(...serie.map((x) => x.v), 1);
+  const afis = useCount(curent);
+  const tilt = (e) => { const r = e.currentTarget.getBoundingClientRect(); const px = (e.clientX - r.left) / r.width - 0.5; const py = (e.clientY - r.top) / r.height - 0.5; e.currentTarget.style.transform = `perspective(900px) rotateY(${px * 8}deg) rotateX(${-py * 8}deg)`; };
+  const reset = (e) => { e.currentTarget.style.transform = ''; };
   const eticheta = (k) => new Intl.DateTimeFormat('ro-RO', { month: 'short', timeZone: 'UTC' }).format(new Date(k + '-01T00:00:00Z')).replace('.', '');
 
   const pe = {};
   expenses.filter((e) => luna(e) === acum).forEach((e) => {
-    const n = cats.find((c) => c.id === e.category_id)?.name || t('exp.fara_cat');
+    const n = e.label || cats.find((c) => c.id === e.category_id)?.name || t('exp.fara_cat');
     pe[n] = (pe[n] || 0) + Number(e.amount);
   });
   const top = Object.entries(pe).sort((x, z) => z[1] - x[1]).slice(0, 5);
@@ -131,9 +224,9 @@ function Home({ expenses, bills, members, cats, user }) {
   return (
     <>
       {nume && <p className="salut">{t('home.salut', { nume })}</p>}
-      <section className="hero">
+      <section className="hero" onPointerMove={tilt} onPointerLeave={reset}>
         <p>{t('home.luna')}</p>
-        <strong>{formatLei(curent)}</strong>
+        <strong>{formatLei(afis)}</strong>
         {dif !== null && <span className={`chip ${dif > 0 ? 'up' : 'down'}`}>{dif > 0 ? '+' : ''}{dif}% {t('home.fata_de')}</span>}
         <div className="bars" aria-label={t('home.ultimele6')}>
           {serie.map((x, i) => (
