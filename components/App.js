@@ -7,6 +7,12 @@ import Auth from './Auth';
 
 const TABS = ['acasa', 'cheltuieli', 'scadente', 'gospodarie'];
 const RECUR = { none: 'bills.nu', monthly: 'bills.lunar', quarterly: 'bills.trimestrial', yearly: 'bills.anual' };
+const ICONE = {
+  acasa: 'M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z',
+  cheltuieli: 'M3 7h15a3 3 0 013 3v8a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l11-4v4M16 14h2',
+  scadente: 'M5 4h14a1 1 0 011 1v15a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zM4 9h16M8 2v4M16 2v4',
+  gospodarie: 'M16 20v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M9.5 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM21 20v-1a4 4 0 00-3-3.9M15 4.2a3.5 3.5 0 010 6.6',
+};
 const num = (v) => { const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 
 export default function App() {
@@ -69,7 +75,7 @@ function Main({ user }) {
   return (
     <div className="shell">
       <header>
-        <h1>{t('app.nume')}</h1>
+        <div className="brand"><span className="logo">L</span><h1>{t('app.nume')}</h1></div>
         <button className="ghost" onClick={() => supabase.auth.signOut()}>{t('common.iesire')}</button>
       </header>
       {err && <p className="err" onClick={() => setErr('')}>{err}</p>}
@@ -80,23 +86,91 @@ function Main({ user }) {
           : tab === 'scadente' ? <Bills {...p} />
           : <Members {...p} />}
       </main>
-      <nav>{TABS.map((k) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t('nav.' + k)}</button>)}</nav>
+      <nav>
+        {TABS.map((k) => (
+          <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)} aria-label={t('nav.' + k)}>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={ICONE[k]} /></svg>
+            <span>{t('nav.' + k)}</span>
+          </button>))}
+      </nav>
     </div>
   );
 }
 
-function Home({ expenses, bills }) {
-  const start = azi().slice(0, 8) + '01';
-  const total = expenses.filter((e) => e.expense_date >= start).reduce((s, e) => s + Number(e.amount), 0);
-  const next = bills.filter((b) => !b.paid).slice(0, 5);
+const CULORI = ['#3DDC97', '#6C8CFF', '#FFB547', '#FF7A8A', '#A78BFA'];
+
+function Home({ expenses, bills, members, cats, user }) {
+  const nume = (members.find((m) => m.user_id === user.id)?.name || '').split(' ')[0];
+  const acum = azi().slice(0, 7);
+  const [y, m] = acum.split('-').map(Number);
+  const cheia = (i) => new Date(Date.UTC(y, m - 1 - i, 1)).toISOString().slice(0, 7);
+  const luna = (e) => e.expense_date.slice(0, 7);
+  const serie = [5, 4, 3, 2, 1, 0].map((i) => {
+    const k = cheia(i);
+    return { k, v: expenses.filter((e) => luna(e) === k).reduce((s, e) => s + Number(e.amount), 0) };
+  });
+  const curent = serie[5].v, trecut = serie[4].v;
+  const dif = trecut > 0 ? Math.round(((curent - trecut) / trecut) * 100) : null;
+  const max = Math.max(...serie.map((x) => x.v), 1);
+  const eticheta = (k) => new Intl.DateTimeFormat('ro-RO', { month: 'short', timeZone: 'UTC' }).format(new Date(k + '-01T00:00:00Z')).replace('.', '');
+
+  const pe = {};
+  expenses.filter((e) => luna(e) === acum).forEach((e) => {
+    const n = cats.find((c) => c.id === e.category_id)?.name || t('exp.fara_cat');
+    pe[n] = (pe[n] || 0) + Number(e.amount);
+  });
+  const top = Object.entries(pe).sort((x, z) => z[1] - x[1]).slice(0, 5);
+  const C = 2 * Math.PI * 40;
+  let off = 0;
+
+  const deplata = bills.filter((b) => !b.paid);
+  const sumaDeplata = deplata.reduce((s, b) => s + Number(b.amount || 0), 0);
+  const urm = deplata.slice(0, 5);
+  const zi = (d) => d.slice(8, 10);
+
   return (
     <>
-      <section className="hero"><p>{t('home.luna')}</p><strong>{formatLei(total)}</strong></section>
+      {nume && <p className="salut">{t('home.salut', { nume })}</p>}
+      <section className="hero">
+        <p>{t('home.luna')}</p>
+        <strong>{formatLei(curent)}</strong>
+        {dif !== null && <span className={`chip ${dif > 0 ? 'up' : 'down'}`}>{dif > 0 ? '+' : ''}{dif}% {t('home.fata_de')}</span>}
+        <div className="bars" aria-label={t('home.ultimele6')}>
+          {serie.map((x, i) => (
+            <div key={x.k} className="bar">
+              <i className={i === 5 ? 'now' : ''} style={{ height: `${Math.max((x.v / max) * 100, 4)}%` }} />
+              <span>{eticheta(x.k)}</span>
+            </div>))}
+        </div>
+      </section>
+
+      <div className="tiles">
+        <div className="tile"><small>{t('home.neplatite')}</small><b>{deplata.length}</b><span>{formatLei(sumaDeplata)}</span></div>
+        <div className="tile"><small>{t('home.luna_trecuta')}</small><b>{formatLei(trecut)}</b></div>
+      </div>
+
+      <h2>{t('home.pe_categorii')}</h2>
+      {top.length && curent > 0 ? (
+        <div className="card cat">
+          <svg viewBox="0 0 100 100" className="donut" role="img" aria-label={t('home.pe_categorii')}>
+            <circle cx="50" cy="50" r="40" fill="none" stroke="var(--line)" strokeWidth="14" />
+            {top.map(([n, v], i) => {
+              const len = (C * v) / curent;
+              const el = <circle key={n} cx="50" cy="50" r="40" fill="none" stroke={CULORI[i]} strokeWidth="14" strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-off} transform="rotate(-90 50 50)" />;
+              off += len;
+              return el;
+            })}
+          </svg>
+          <ul>{top.map(([n, v], i) => (
+            <li key={n}><span><i className="dot" style={{ background: CULORI[i] }} />{n}</span><span className="sum">{formatLei(v)}</span></li>))}</ul>
+        </div>
+      ) : <p className="muted">{t('home.fara_date')}</p>}
+
       <h2>{t('home.urmatoarele')}</h2>
-      {next.length ? (
-        <ul>{next.map((b) => (
+      {urm.length ? (
+        <ul className="card">{urm.map((b) => (
           <li key={b.id}>
-            <span>{b.title}<br /><small className={b.due_date < azi() ? 'late' : ''}>{formatData(b.due_date)}</small></span>
+            <span className="row"><span className={`datec ${b.due_date < azi() ? 'late' : ''}`}><b>{zi(b.due_date)}</b>{eticheta(b.due_date.slice(0, 7))}</span>{b.title}</span>
             <span className="sum">{b.amount != null ? formatLei(b.amount) : ''}</span>
           </li>))}</ul>
       ) : <p className="muted">{t('home.nicio')}</p>}

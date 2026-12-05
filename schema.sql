@@ -1,6 +1,7 @@
 -- =====================================================================
 -- Schemă Supabase: aplicație personală / de familie (română, RON)
 -- Rulează tot scriptul în Supabase → SQL Editor → New query → Run
+-- ATENȚIE: doar pe un proiect gol. A doua rulare dă eroare ("already exists").
 -- Nume tehnice în engleză; textele vizibile implicite sunt în română.
 -- =====================================================================
 
@@ -279,7 +280,8 @@ returns trigger language plpgsql security definer set search_path = public as $$
 declare hid uuid;
 begin
   insert into profiles (id, full_name)
-  values (new.id, coalesce(new.raw_user_meta_data ->> 'full_name', ''));
+  values (new.id, coalesce(new.raw_user_meta_data ->> 'full_name', ''))
+  on conflict (id) do nothing;
 
   insert into households (name, created_by)
   values ('Gospodăria mea', new.id) returning id into hid;
@@ -288,12 +290,12 @@ begin
   values (hid, new.id, 'owner');
 
   insert into categories (household_id, name, kind)
-  select hid, n, 'expense'
+  select hid, n, 'expense'::public.category_kind
   from unnest(array['Locuință','Utilități','Alimente','Transport','Sănătate',
                     'Abonamente','Educație','Distracție','Haine','Altele']) n;
 
   insert into categories (household_id, name, kind)
-  select hid, n, 'income'
+  select hid, n, 'income'::public.category_kind
   from unnest(array['Salariu','Alte venituri']) n;
 
   return new;

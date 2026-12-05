@@ -32,7 +32,7 @@ export default function Auth() {
 
   return (
     <div className="auth">
-      <h1>{t('app.nume')}</h1>
+      <div className="brand big"><span className="logo">L</span><h1>{t('app.nume')}</h1></div>
       <form onSubmit={trimite}>
         {mod === 'register' && <label>{t('auth.nume')}<input required value={f.nume} onChange={set('nume')} autoComplete="name" /></label>}
         <label>{t('auth.email')}<input type="email" required value={f.email} onChange={set('email')} autoComplete="email" /></label>
