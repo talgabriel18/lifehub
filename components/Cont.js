@@ -178,6 +178,22 @@ function Gospodarii({ hhs, hh, schimba, reloadHhs, setErr }) {
   );
 }
 
+function Tema() {
+  const [v, setV] = useState('auto');
+  useEffect(() => { setV(localStorage.getItem('tema') || 'auto'); }, []);
+  function alege(x) {
+    setV(x); localStorage.setItem('tema', x);
+    if (x === 'auto') document.documentElement.removeAttribute('data-tema'); else document.documentElement.dataset.tema = x;
+  }
+  return (
+    <>
+      <h2>{t('cont.tema')}</h2>
+      <div className="chips">{[['auto', 'tema_auto'], ['light', 'tema_luminos'], ['dark', 'tema_intunecat']].map(([k, l]) => (
+        <button key={k} className={v === k ? 'on' : ''} onClick={() => alege(k)}>{t('cont.' + l)}</button>))}</div>
+    </>
+  );
+}
+
 export default function Cont({ user, profil, hhs, hh, schimba, reloadHhs, reloadProfil, reload, setErr, children }) {
   const nume = (profil.full_name || '').trim() || user.email;
   const initiale = nume.split(' ').map((x) => x[0]).slice(0, 2).join('').toUpperCase();
@@ -191,6 +207,7 @@ export default function Cont({ user, profil, hhs, hh, schimba, reloadHhs, reload
       <Profil key={`${profil.first_name}|${profil.last_name}|${profil.full_name}`} user={user} profil={profil} reload={reload} reloadProfil={reloadProfil} setErr={setErr} />
       <Gospodarii hhs={hhs} hh={hh} schimba={schimba} reloadHhs={reloadHhs} setErr={setErr} />
       {children}
+      <Tema />
       <Securitate user={user} setErr={setErr} />
       <details className="card pad">
         <summary>{t('cont.termeni')}</summary>

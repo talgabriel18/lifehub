@@ -7,7 +7,7 @@ const cheie = (i) => `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '
 const luna = (k, lung) => new Intl.DateTimeFormat('ro-RO', { month: lung, timeZone: 'UTC' }).format(new Date(k + '-01T00:00:00Z')).replace('.', '');
 const fmt = (n) => Number(n).toFixed(2).replace('.', ',');
 
-export default function Rapoarte({ expenses, readings, utilities, cats }) {
+export default function Rapoarte({ expenses, incomes, readings, utilities, cats }) {
   const [mod, setMod] = useState('luna');
   const [off, setOff] = useState(0);
   const acum = azi();
@@ -21,6 +21,8 @@ export default function Rapoarte({ expenses, readings, utilities, cats }) {
   const rd = (ks) => readings.filter((r) => ks.includes(r.period.slice(0, 7)));
   const sum = (a) => a.reduce((s, x) => s + Number(x.amount), 0);
   const totEx = sum(ex(chei)), totUt = sum(rd(chei)), tot = totEx + totUt;
+  const venChei = incomes.filter((x) => chei.includes(x.income_date.slice(0, 7)));
+  const totVen = venChei.reduce((s, x) => s + Number(x.amount), 0);
   const totPrec = sum(ex(prec)) + sum(rd(prec));
   const dif = totPrec > 0 ? Math.round(((tot - totPrec) / totPrec) * 100) : null;
   const an = chei[0].slice(0, 4);
@@ -49,6 +51,7 @@ export default function Rapoarte({ expenses, readings, utilities, cats }) {
       const u = utilities.find((x) => x.id === r.utility_id);
       rows.push(['Utilitate', u?.name || '', r.period.slice(0, 7), fmt(r.amount), r.consumption != null ? fmt(r.consumption) : '', u?.unit || '']);
     });
+    venChei.forEach((x) => rows.push(['Venit', x.description, formatData(x.income_date), fmt(x.amount), '', '']));
     const csv = '\uFEFF' + rows.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(';')).join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -58,6 +61,7 @@ export default function Rapoarte({ expenses, readings, utilities, cats }) {
 
   return (
     <>
+      <h2 className="only-print">{t('rap.titlu_print')} · {titlu}</h2>
       <div className="seg">
         {['luna', 'semestru', 'an'].map((k) => <button key={k} className={mod === k ? 'on' : ''} onClick={() => { setMod(k); setOff(0); }}>{t('rap.' + k)}</button>)}
       </div>
@@ -72,6 +76,8 @@ export default function Rapoarte({ expenses, readings, utilities, cats }) {
         {dif !== null && <span className={`chip ${dif > 0 ? 'up' : 'down'}`}>{dif > 0 ? '+' : ''}{dif}% {t('rap.fata_de')}</span>}
       </section>
       <div className="tiles">
+        <div className="tile"><small>{t('rap.venituri')}</small><b className="pos">{formatLei(totVen)}</b></div>
+        <div className="tile"><small>{t('rap.ramas')}</small><b className={totVen - tot < 0 ? 'neg' : 'pos'}>{formatLei(totVen - tot)}</b></div>
         <div className="tile"><small>{t('rap.cheltuieli')}</small><b>{formatLei(totEx)}</b></div>
         <div className="tile"><small>{t('rap.utilitati')}</small><b>{formatLei(totUt)}</b></div>
       </div>
@@ -99,7 +105,8 @@ export default function Rapoarte({ expenses, readings, utilities, cats }) {
             <span className="hb alt"><i style={{ width: `${(x.suma / maxB) * 100}%` }} /></span></li>))}</ul>
       ) : <p className="muted">{t('rap.gol')}</p>}
 
-      <button className="wide" onClick={descarca}>{t('rap.descarca')}</button>
+      <button className="wide no-print" onClick={descarca}>{t('rap.descarca')}</button>
+      <button className="wide ghost no-print" onClick={() => window.print()}>{t('rap.pdf')}</button>
     </>
   );
 }

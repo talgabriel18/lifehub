@@ -1,0 +1,88 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { t } from '@/lib/t';
+import { formatLei } from '@/lib/format';
+import { CULORI_UTIL } from '@/lib/ui';
+
+export default function Casa3D({ valori }) {
+  const ref = useRef(null);
+  const [ok, setOk] = useState(true);
+  const cheie = JSON.stringify(valori);
+
+  useEffect(() => {
+    let oprit = false, curata = () => {};
+    (async () => {
+      try {
+        const THREE = await import('three');
+        const el = ref.current;
+        if (oprit || !el) return;
+        const items = JSON.parse(cheie);
+        const w = el.clientWidth || 320, h = 230;
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h);
+        renderer.domElement.style.touchAction = 'pan-y';
+        el.appendChild(renderer.domElement);
+
+        const scene = new THREE.Scene();
+        const cam = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+        cam.position.set(0, 4.4, 9.2); cam.lookAt(0, 1, 0);
+        scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+        const soare = new THREE.DirectionalLight(0xffffff, 1.1); soare.position.set(4, 8, 5); scene.add(soare);
+
+        const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, ...o });
+        const grup = new THREE.Group(); scene.add(grup);
+        const baza = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.5, 0.35, 48), mat(0x1c3558)); baza.position.y = -0.2; grup.add(baza);
+        const iarba = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.1, 0.06, 48), mat(0x2f7d5b)); iarba.position.y = -0.01; grup.add(iarba);
+        const corp = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.5, 1.8), mat(0xf4f7fb)); corp.position.y = 0.75; grup.add(corp);
+        const gAc = new THREE.ConeGeometry(1.77, 1.1, 4); gAc.rotateY(Math.PI / 4); gAc.scale(1, 1, 0.8);
+        const acoperis = new THREE.Mesh(gAc, mat(0x16406b)); acoperis.position.y = 2.05; grup.add(acoperis);
+        const lumina = mat(0xffd27a, { emissive: 0xffb938, emissiveIntensity: 0.9 });
+        [[-0.6, 1.0], [0.6, 1.0]].forEach(([x, y]) => { const f = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.06), lumina); f.position.set(x, y, 0.92); grup.add(f); });
+        const usa = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.85, 0.06), mat(0x3ddc97)); usa.position.set(0, 0.43, 0.92); grup.add(usa);
+        const trunchi = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.5, 12), mat(0x7a5230)); trunchi.position.set(-2.1, 0.25, 0.9); grup.add(trunchi);
+        const coroana = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.1, 12), mat(0x2fbf84)); coroana.position.set(-2.1, 1.0, 0.9); grup.add(coroana);
+
+        const max = Math.max(...items.map((x) => x.valoare), 1);
+        const orbe = items.map((x, i) => {
+          const c = new THREE.Color(CULORI_UTIL[x.kind] || '#CBD5E1');
+          const m = new THREE.Mesh(new THREE.SphereGeometry(0.16 + 0.34 * (x.valoare / max), 24, 24), mat(c, { emissive: c, emissiveIntensity: 0.35 }));
+          scene.add(m);
+          return { m, ang: (i / items.length) * Math.PI * 2 };
+        });
+
+        let rot = 0.5, trage = false, ultim = 0, rid;
+        const t0 = performance.now();
+        const bucla = (ts) => {
+          rid = requestAnimationFrame(bucla);
+          const s = (ts - t0) / 1000;
+          if (!trage) rot += 0.004;
+          grup.rotation.y = rot;
+          orbe.forEach((o, i) => { const a = o.ang + s * 0.5; o.m.position.set(Math.cos(a) * 2.5, 1.1 + Math.sin(s * 1.4 + i) * 0.25, Math.sin(a) * 2.5); });
+          renderer.render(scene, cam);
+        };
+        const cv = renderer.domElement;
+        cv.addEventListener('pointerdown', (e) => { trage = true; ultim = e.clientX; });
+        cv.addEventListener('pointermove', (e) => { if (trage) { rot += (e.clientX - ultim) * 0.01; ultim = e.clientX; } });
+        const opreste = () => { trage = false; };
+        cv.addEventListener('pointerup', opreste); cv.addEventListener('pointerleave', opreste);
+        rid = requestAnimationFrame(bucla);
+        curata = () => { cancelAnimationFrame(rid); renderer.dispose(); if (cv.parentNode) cv.parentNode.removeChild(cv); };
+      } catch (e) { setOk(false); }
+    })();
+    return () => { oprit = true; curata(); };
+  }, [cheie]);
+
+  if (!ok) return null;
+  return (
+    <section className="casa">
+      <h2>{t('casa.titlu')}</h2>
+      <div ref={ref} className="casa-cv" />
+      {valori.length ? (
+        <div className="legenda">{valori.map((x) => (
+          <span key={x.nume}><i style={{ background: CULORI_UTIL[x.kind] || '#CBD5E1' }} />{x.nume} · {formatLei(x.valoare)}</span>))}</div>
+      ) : <p className="casa-p">{t('casa.fara_date')}</p>}
+      <p className="casa-p">{t('casa.ajutor')}</p>
+    </section>
+  );
+}
