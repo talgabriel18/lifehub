@@ -1,23 +1,40 @@
 'use client';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 
+// Fereastră care urcă de jos. Se ancorează la zona vizibilă a ecranului (inclusiv când apare tastatura pe iPhone).
 export default function Foaie({ deschis, titlu, inchide, children }) {
+  const ref = useRef(null);
   useEffect(() => {
     if (!deschis) return undefined;
+    const vv = window.visualViewport;
+    const sync = () => {
+      const el = ref.current;
+      if (!el || !vv) return;
+      el.style.height = vv.height + 'px';
+      el.style.transform = `translateY(${vv.offsetTop}px)`;
+    };
+    sync();
+    if (vv) { vv.addEventListener('resize', sync); vv.addEventListener('scroll', sync); }
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const esc = (e) => { if (e.key === 'Escape') inchide(); };
     window.addEventListener('keydown', esc);
-    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', esc); };
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener('keydown', esc);
+      if (vv) { vv.removeEventListener('resize', sync); vv.removeEventListener('scroll', sync); }
+    };
   }, [deschis, inchide]);
   if (!deschis) return null;
-  return (
-    <div className="sheet" onClick={inchide}>
-      <div className="panel" role="dialog" aria-modal="true" aria-label={titlu} onClick={(e) => e.stopPropagation()}>
+  return createPortal(
+    <div className="sheet" ref={ref} onClick={inchide}>
+      <div className="panel f" role="dialog" aria-modal="true" aria-label={titlu} onClick={(e) => e.stopPropagation()}>
         <div className="grab" />
         <div className="sheet-h"><h2>{titlu}</h2><button className="x" onClick={inchide} aria-label="Închide">✕</button></div>
-        {children}
+        <div className="panel-b">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

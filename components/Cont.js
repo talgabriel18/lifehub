@@ -178,17 +178,12 @@ function Gospodarii({ hhs, hh, schimba, reloadHhs, setErr }) {
 }
 
 function Tema() {
-  const [v, setV] = useState('auto');
-  useEffect(() => { setV(localStorage.getItem('tema') || 'auto'); }, []);
-  function alege(x) {
-    setV(x); localStorage.setItem('tema', x);
-    if (x === 'auto') document.documentElement.removeAttribute('data-tema'); else document.documentElement.dataset.tema = x;
-  }
+  const [v, setV] = useState('dark');
+  useEffect(() => { setV(localStorage.getItem('tema') || 'dark'); }, []);
+  function alege(x) { setV(x); localStorage.setItem('tema', x); document.documentElement.dataset.tema = x; }
   return (
-    <>
-      <div className="chips">{[['auto', 'tema_auto'], ['light', 'tema_luminos'], ['dark', 'tema_intunecat']].map(([k, l]) => (
-        <button key={k} className={v === k ? 'on' : ''} onClick={() => alege(k)}>{t('cont.' + l)}</button>))}</div>
-    </>
+    <div className="chips">{[['dark', 'tema_intunecat'], ['light', 'tema_luminos'], ['auto', 'tema_auto']].map(([k, l]) => (
+      <button key={k} className={v === k ? 'on' : ''} onClick={() => alege(k)}>{t('cont.' + l)}</button>))}</div>
   );
 }
 

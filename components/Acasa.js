@@ -5,7 +5,7 @@ import { useCount, iconCat, culoareCat } from '@/lib/ui';
 import Casa3D from './Casa3D';
 import { ListaAlerte } from './Notificari';
 
-export default function Acasa({ expenses, expenseRaw, incomes, bills, members, cats, budgets, utilities, readings, user, alerte, deschide, faGata, toateAlertele }) {
+export default function Acasa({ expenses, expenseRaw, incomes, bills, members, cats, budgets, utilities, readings, user, alerte, deschide, faGata, toateAlertele, slot }) {
   const nume = (members.find((m) => m.user_id === user.id)?.name || '').split(' ')[0];
   const acum = azi().slice(0, 7);
   const [y, m] = acum.split('-').map(Number);
@@ -21,6 +21,11 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
   const ven = incomes.filter((x) => x.income_date.slice(0, 7) === acum).reduce((s, x) => s + Number(x.amount), 0);
   const ramas = ven - curent;
   const afis = useCount(ramas);
+  const azi_ = azi();
+  const dow = (new Date(azi_ + 'T00:00:00Z').getUTCDay() + 6) % 7;
+  const luni = new Date(Date.UTC(+azi_.slice(0, 4), +azi_.slice(5, 7) - 1, +azi_.slice(8, 10) - dow)).toISOString().slice(0, 10);
+  const sAzi = expenseRaw.filter((e) => e.expense_date === azi_).reduce((s, e) => s + Number(e.amount), 0);
+  const sSapt = expenseRaw.filter((e) => e.expense_date >= luni && e.expense_date <= azi_).reduce((s, e) => s + Number(e.amount), 0);
 
   const pe = {};
   expenses.filter((e) => luna(e) === acum).forEach((e) => {
@@ -54,6 +59,14 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
           <span><i>↑</i><small>{t('home.cheltuieli_s')}</small><b>{formatLei(curent)}</b></span>
         </div>
       </section>
+
+      <div className="strip">
+        <div><small>{t('home.azi')}</small><b>{formatLei(sAzi)}</b></div>
+        <div><small>{t('home.saptamana')}</small><b>{formatLei(sSapt)}</b></div>
+        <div><small>{t('home.luna_s')}</small><b>{formatLei(curent)}</b></div>
+      </div>
+
+      {slot}
 
       {alerte.length > 0 && (<>
         <h2>{t('home.alerte')}{toateAlertele > alerte.length ? ` (${toateAlertele})` : ''}</h2>

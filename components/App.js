@@ -17,6 +17,7 @@ import Cont, { PoartaMfa } from './Cont';
 import Notificari from './Notificari';
 import Onboarding from './Onboarding';
 import Foaie from './Foaie';
+import AdaugaRapid from './AdaugaRapid';
 
 const TABS = ['acasa', 'bani', 'plus', 'utilitati', 'mai'];
 const SUBS = ['cheltuieli', 'venituri', 'scadente'];
@@ -35,7 +36,7 @@ export default function App() {
   const [aal, setAal] = useState(null);
   useEffect(() => {
     const th = localStorage.getItem('tema');
-    if (th === 'light' || th === 'dark') document.documentElement.dataset.tema = th;
+    document.documentElement.dataset.tema = th || 'dark';
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => data.subscription.unsubscribe();
@@ -190,7 +191,8 @@ function Main({ user }) {
           : tab === 'acasa' ? (
             <Acasa expenses={toate} expenseRaw={expenses} incomes={incomes} bills={bills} members={members} cats={cats} budgets={budgets}
               utilities={utilities} readings={readings} user={user} alerte={alerte.slice(0, 3)} toateAlertele={alerte.length}
-              deschide={deschide} faGata={faGata} />)
+              deschide={deschide} faGata={faGata}
+              slot={<AdaugaRapid hh={hh} user={user} cats={cats} reload={reload} setErr={setErr} />} />)
           : tab === 'bani' ? (<>
               <div className="seg">{SUBS.map((k) => <button key={k} className={sub === k ? 'on' : ''} onClick={() => setSub(k)}>{t('sub.' + k)}</button>)}</div>
               {sub === 'cheltuieli' && <Tranzactii kind="cheltuieli" items={expenses} start={rt === 'cheltuiala'} {...p} />}
@@ -219,6 +221,7 @@ function Main({ user }) {
             </button>)))}
       </nav>
       <Foaie deschis={plus} titlu={t('plus.titlu')} inchide={() => setPlus(false)}>
+        <AdaugaRapid hh={hh} user={user} cats={cats} reload={reload} setErr={setErr} gata={() => setPlus(false)} />
         <div className="grila">
           {[['cheltuiala', '🧾'], ['venit', '💰'], ['scadenta', '📅'], ['citire', '⚡'], ['eveniment', '🗓️'], ['document', '📄']].map(([k, ic]) => (
             <button key={k} className="tile-q" onClick={() => rapidAdd(k)}><span>{ic}</span>{t('plus.' + k)}</button>))}

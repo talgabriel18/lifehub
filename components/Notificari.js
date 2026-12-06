@@ -1,5 +1,6 @@
 'use client';
 import { t } from '@/lib/t';
+import Foaie from './Foaie';
 
 export function ListaAlerte({ lista, deschide, faGata }) {
   return lista.map((a) => (
@@ -14,11 +15,8 @@ export function ListaAlerte({ lista, deschide, faGata }) {
 
 export default function Notificari({ lista, inchide, deschide, faGata }) {
   return (
-    <div className="sheet" onClick={inchide}>
-      <div className="panel" onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-h"><h2>{t('alerte.titlu')}</h2><button className="ghost mini" onClick={inchide}>{t('common.inchide')}</button></div>
-        {lista.length ? <ListaAlerte lista={lista} deschide={deschide} faGata={faGata} /> : <p className="muted">{t('alerte.nimic')}</p>}
-      </div>
-    </div>
+    <Foaie deschis titlu={t('alerte.titlu')} inchide={inchide}>
+      {lista.length ? <ListaAlerte lista={lista} deschide={deschide} faGata={faGata} /> : <p className="muted">{t('alerte.nimic')}</p>}
+    </Foaie>
   );
 }
