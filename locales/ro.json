@@ -9,14 +9,22 @@
     "gospodarie": "Gospodărie",
     "utilitati": "Utilități",
     "rapoarte": "Rapoarte",
-    "cont": "Cont"
+    "cont": "Cont",
+    "bani": "Bani",
+    "calendar": "Calendar",
+    "documente": "Acte"
   },
   "common": {
     "se_incarca": "Se încarcă…",
     "adauga": "Adaugă",
     "sterge": "Șterge",
     "iesire": "Ieși din cont",
-    "gol": "Nimic aici încă."
+    "gol": "Nimic aici încă.",
+    "inchide": "Închide",
+    "salveaza": "Salvează",
+    "anuleaza": "Anulează",
+    "modifica": "Modifică",
+    "cauta": "Caută…"
   },
   "auth": {
     "intrare": "Intră în cont",
@@ -40,7 +48,11 @@
     "pe_categorii": "Pe categorii",
     "neplatite": "Scadențe neplătite",
     "luna_trecuta": "Luna trecută",
-    "fara_date": "Adaugă prima cheltuială ca să vezi statisticile."
+    "fara_date": "Adaugă prima cheltuială ca să vezi statisticile.",
+    "venituri": "Venituri luna aceasta",
+    "ramas": "Rămas luna aceasta",
+    "bugete": "Bugete",
+    "alerte": "De rezolvat"
   },
   "exp": {
     "descriere": "Descriere",
@@ -62,7 +74,8 @@
     "nu": "Nu se repetă",
     "lunar": "Lunar",
     "trimestrial": "Trimestrial",
-    "anual": "Anual"
+    "anual": "Anual",
+    "ajutor": "Când marchezi o scadență ca plătită, suma se înregistrează automat la cheltuieli."
   },
   "members": {
     "titlu": "Membri",
@@ -90,7 +103,10 @@
   },
   "sub": {
     "cheltuieli": "Cheltuieli",
-    "scadente": "Scadențe"
+    "scadente": "Scadențe",
+    "venituri": "Venituri",
+    "bugete": "Bugete",
+    "rapoarte": "Rapoarte"
   },
   "memento": {
     "titlu": "Mementouri",
@@ -171,7 +187,11 @@
     "descarca": "Descarcă raportul (CSV)",
     "semestrul": "Semestrul {nr} {an}",
     "anul": "Anul {an}",
-    "gol": "Nu sunt date în această perioadă."
+    "gol": "Nu sunt date în această perioadă.",
+    "venituri": "Venituri",
+    "ramas": "Rămas",
+    "pdf": "Descarcă PDF",
+    "titlu_print": "Raport LifeHub365"
   },
   "mfa": {
     "titlu": "Verificare în doi pași",
@@ -210,6 +230,96 @@
     "termeni_1": "LifeHub365 este o aplicație pentru evidența personală a banilor, a facturilor și a documentelor gospodăriei tale. Folosind-o, ești de acord cu acești termeni.",
     "termeni_2": "Datele introduse îți aparțin. Sunt stocate în contul tău și sunt vizibile doar pentru tine și pentru membrii gospodăriilor în care ești adăugat. Răspunzi pentru corectitudinea datelor și pentru păstrarea parolei în siguranță.",
     "termeni_3": "Calculele, estimările și rapoartele au rol informativ și nu înlocuiesc facturile oficiale sau consilierea financiară, fiscală ori juridică.",
-    "termeni_4": "Poți șterge datele sau contul oricând. Ne rezervăm dreptul de a modifica acești termeni; te vom anunța despre schimbările importante."
+    "termeni_4": "Poți șterge datele sau contul oricând. Ne rezervăm dreptul de a modifica acești termeni; te vom anunța despre schimbările importante.",
+    "tema": "Aspect",
+    "tema_auto": "Automat",
+    "tema_luminos": "Luminos",
+    "tema_intunecat": "Întunecat"
+  },
+  "alerte": {
+    "titlu": "Notificări",
+    "nimic": "Totul e la zi. Nu ai nimic de rezolvat.",
+    "restanta": "Restanță de {n}",
+    "azi": "Scadentă azi",
+    "in_zile": "Scade în {n}",
+    "doc_expirat": "Document expirat",
+    "doc_expira": "Expiră în {n}",
+    "ev_azi": "Azi",
+    "ev_maine": "Mâine",
+    "buget_depasit": "Buget depășit: {suma} din {limita}",
+    "buget_aproape": "Ai folosit {p}% din buget"
+  },
+  "tr": {
+    "adauga_chelt": "Adaugă cheltuiala",
+    "adauga_venit": "Adaugă venitul",
+    "salveaza": "Salvează modificările",
+    "luna": "Luna",
+    "cauta": "Caută după descriere",
+    "total_luna": "Total pe lună"
+  },
+  "bug": {
+    "titlu": "Bugete lunare",
+    "ajutor": "Stabilește o limită pe categorie. Te avertizez când te apropii de ea. Poți redenumi sau șterge categoriile.",
+    "limita": "Limită lunară (lei)",
+    "cheltuit": "cheltuit luna aceasta",
+    "categorii_venit": "Categorii de venituri",
+    "categorie_noua": "Adaugă o categorie",
+    "tip_chelt": "Cheltuieli",
+    "tip_venit": "Venituri",
+    "sterge_conf": "Ștergi categoria? Înregistrările rămân, dar fără categorie."
+  },
+  "doc": {
+    "cat": {
+      "identitate": "Identitate",
+      "locuinta": "Locuință",
+      "auto": "Auto",
+      "sanatate": "Sănătate",
+      "asigurari": "Asigurări",
+      "garantii": "Garanții",
+      "contracte": "Contracte",
+      "facturi": "Facturi",
+      "altele": "Altele"
+    },
+    "fisier": "Alege un fișier (PDF sau imagine, max. 15 MB)",
+    "titlu_doc": "Titlu",
+    "expira": "Data expirării (opțional)",
+    "memento_zile": "Anunță-mă cu atâtea zile înainte",
+    "note": "Notițe",
+    "incarca": "Încarcă documentul",
+    "se_incarca": "Se încarcă fișierul…",
+    "expirat": "Expirat de {n}",
+    "expira_in": "Expiră în {n}",
+    "toate": "Toate",
+    "gol": "Nu ai niciun document încă. Încarcă primul act.",
+    "prea_mare": "Fișierul depășește 15 MB.",
+    "confirma_sterge": "Ștergi documentul definitiv?"
+  },
+  "cal": {
+    "ev_titlu": "Titlul evenimentului",
+    "ora": "Ora (gol = toată ziua)",
+    "adauga": "Adaugă evenimentul",
+    "nimic": "Nimic planificat în această zi.",
+    "leg_ev": "Evenimente",
+    "leg_bill": "Scadențe",
+    "leg_doc": "Expirări acte",
+    "leg_mem": "Mementouri"
+  },
+  "onb": {
+    "titlu1": "Bine ai venit în LifeHub365",
+    "text1": "Pregătim aplicația în trei pași scurți, durează un minut.",
+    "gospodarie": "Cum se numește gospodăria ta?",
+    "pas2": "Ce utilități plătești?",
+    "pas2_text": "Le adaug eu; prețurile le completezi după prima factură. Pentru contoare setez un memento pe 25 ale lunii.",
+    "pas3": "Ce venit lunar ai? (opțional)",
+    "pas3_text": "Îl adaug ca prim venit al lunii; îl poți modifica oricând.",
+    "inainte": "Înainte",
+    "inapoi": "Înapoi",
+    "termina": "Gata, începem",
+    "omite": "Omite pentru acum"
+  },
+  "casa": {
+    "titlu": "Casa ta",
+    "ajutor": "Fiecare sferă este o utilitate, mărită după costul din luna aceasta. Trage ca să rotești casa.",
+    "fara_date": "Adaugă citiri la utilități și sferele apar aici."
   }
 }
