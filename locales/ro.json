@@ -12,7 +12,9 @@
     "cont": "Cont",
     "bani": "Bani",
     "calendar": "Calendar",
-    "documente": "Acte"
+    "documente": "Acte",
+    "mai": "Mai mult",
+    "plus": "Adaugă"
   },
   "common": {
     "se_incarca": "Se încarcă…",
@@ -24,7 +26,9 @@
     "salveaza": "Salvează",
     "anuleaza": "Anulează",
     "modifica": "Modifică",
-    "cauta": "Caută…"
+    "cauta": "Caută…",
+    "astazi": "Astăzi",
+    "ieri": "Ieri"
   },
   "auth": {
     "intrare": "Intră în cont",
@@ -52,7 +56,9 @@
     "venituri": "Venituri luna aceasta",
     "ramas": "Rămas luna aceasta",
     "bugete": "Bugete",
-    "alerte": "De rezolvat"
+    "alerte": "De rezolvat",
+    "venituri_s": "Venituri",
+    "cheltuieli_s": "Cheltuieli"
   },
   "exp": {
     "descriere": "Descriere",
@@ -75,7 +81,8 @@
     "lunar": "Lunar",
     "trimestrial": "Trimestrial",
     "anual": "Anual",
-    "ajutor": "Când marchezi o scadență ca plătită, suma se înregistrează automat la cheltuieli."
+    "ajutor": "Când marchezi o scadență ca plătită, suma se înregistrează automat la cheltuieli.",
+    "nou": "Scadență nouă"
   },
   "members": {
     "titlu": "Membri",
@@ -234,7 +241,10 @@
     "tema": "Aspect",
     "tema_auto": "Automat",
     "tema_luminos": "Luminos",
-    "tema_intunecat": "Întunecat"
+    "tema_intunecat": "Întunecat",
+    "grup_plan": "Planificare",
+    "grup_cont": "Cont și setări",
+    "membri": "Membri și solduri"
   },
   "alerte": {
     "titlu": "Notificări",
@@ -255,7 +265,8 @@
     "salveaza": "Salvează modificările",
     "luna": "Luna",
     "cauta": "Caută după descriere",
-    "total_luna": "Total pe lună"
+    "total_luna": "Total pe lună",
+    "editeaza": "Modifică înregistrarea"
   },
   "bug": {
     "titlu": "Bugete lunare",
@@ -302,7 +313,8 @@
     "leg_ev": "Evenimente",
     "leg_bill": "Scadențe",
     "leg_doc": "Expirări acte",
-    "leg_mem": "Mementouri"
+    "leg_mem": "Mementouri",
+    "ev_nou": "Eveniment nou"
   },
   "onb": {
     "titlu1": "Bine ai venit în LifeHub365",
@@ -321,5 +333,20 @@
     "titlu": "Casa ta",
     "ajutor": "Fiecare sferă este o utilitate, mărită după costul din luna aceasta. Trage ca să rotești casa.",
     "fara_date": "Adaugă citiri la utilități și sferele apar aici."
+  },
+  "plus": {
+    "titlu": "Adaugă rapid",
+    "cheltuiala": "Cheltuială",
+    "venit": "Venit",
+    "scadenta": "Scadență",
+    "citire": "Citire contor",
+    "eveniment": "Eveniment",
+    "document": "Document"
+  },
+  "pag": {
+    "calendar": "Calendar",
+    "documente": "Acte și documente",
+    "bugete": "Bugete și categorii",
+    "rapoarte": "Rapoarte"
   }
 }
