@@ -6,7 +6,13 @@ export const metadata = {
   description: 'Banii, scadențele și actele casei tale, într-un singur loc.',
   appleWebApp: { capable: true, title: 'LifeHub365', statusBarStyle: 'black-translucent' },
 };
-export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#0B1F3A' };
+export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#070B14' };
+const temaInit = "try{document.documentElement.dataset.tema=localStorage.getItem('tema')||'dark'}catch(e){}";
 export default function RootLayout({ children }) {
-  return (<html lang="ro"><body className={font.className}>{children}</body></html>);
+  return (
+    <html lang="ro" data-tema="dark" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: temaInit }} /></head>
+      <body className={font.className}>{children}</body>
+    </html>
+  );
 }
