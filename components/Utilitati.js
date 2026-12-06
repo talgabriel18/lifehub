@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { t, errMsg } from '@/lib/t';
 import { formatLei, azi } from '@/lib/format';
+import Foaie from './Foaie';
 
 const TIPURI = {
   apa: { icon: '💧', unit: 'm³' },
@@ -37,7 +38,9 @@ export default function Utilitati({ hh, user, utilities, readings, reminders, re
           </button>))}
       </div>
       <button className="wide" onClick={() => setNou(!nou)}>{t('util.adauga')}</button>
-      {nou && <Nou hh={hh} user={user} reload={reload} setErr={setErr} setSel={setSel} inchide={() => setNou(false)} />}
+      <Foaie deschis={nou} titlu={t('util.adauga')} inchide={() => setNou(false)}>
+        <Nou hh={hh} user={user} reload={reload} setErr={setErr} setSel={setSel} inchide={() => setNou(false)} />
+      </Foaie>
       {lista.length ? lista.map((x) => {
         const ult = readings.find((r) => r.utility_id === x.id);
         return (
@@ -97,6 +100,7 @@ function Detaliu({ u, hh, readings, reminders, reload, setErr, inapoi }) {
   const [taxa, setTaxa] = useState(String(u.fixed_fee));
   const [r, setR] = useState({ luna: azi().slice(0, 7), index: '', consum: '' });
   const [m, setM] = useState({ kind: 'meter', day: '25', title: '' });
+  const [fo, setFo] = useState(null);
 
   async function actualizeaza(e) {
     e.preventDefault();
@@ -105,7 +109,7 @@ function Detaliu({ u, hh, readings, reminders, reload, setErr, inapoi }) {
     if (r1.error) return setErr(errMsg(r1.error));
     await Promise.all(readings.filter((x) => !x.paid).map((x) =>
       supabase.from('utility_readings').update({ unit_price: p, fixed_fee: f, amount: total(x.consumption, p, f, x.vat_rate) }).eq('id', x.id)));
-    reload();
+    setFo(null); reload();
   }
 
   function consum() {
@@ -128,7 +132,7 @@ function Detaliu({ u, hh, readings, reminders, reload, setErr, inapoi }) {
       amount: total(c, u.unit_price, u.fixed_fee, u.vat_rate),
     }, { onConflict: 'utility_id,period' });
     if (error) return setErr(errMsg(error));
-    setR({ ...r, index: '', consum: '' }); reload();
+    setR({ ...r, index: '', consum: '' }); setFo(null); reload();
   }
   async function plateste(x) { await supabase.from('utility_readings').update({ paid: !x.paid }).eq('id', x.id); reload(); }
   async function sterge(id) { await supabase.from('utility_readings').delete().eq('id', id); reload(); }
@@ -136,7 +140,7 @@ function Detaliu({ u, hh, readings, reminders, reload, setErr, inapoi }) {
     e.preventDefault();
     const { error } = await supabase.from('reminders').insert({ household_id: hh, utility_id: u.id, kind: m.kind, title: m.title || null, day_of_month: Number(m.day) });
     if (error) return setErr(errMsg(error));
-    setM({ ...m, title: '' }); reload();
+    setM({ ...m, title: '' }); setFo(null); reload();
   }
   async function stergeMemento(id) { await supabase.from('reminders').delete().eq('id', id); reload(); }
   async function stergeUtil() {
@@ -158,7 +162,12 @@ function Detaliu({ u, hh, readings, reminders, reload, setErr, inapoi }) {
           <b>{mediu != null ? `${mediu.toLocaleString('ro-RO', { maximumFractionDigits: 1 })} ${u.unit}` : '—'}</b></div>}
       </div>
 
-      <h2>{t('util.citire')}</h2>
+      <div className="actrow">
+        <button onClick={() => setFo('citire')}>{t('util.citire')}</button>
+        <button className="ghost" onClick={() => setFo('pret')}>{t('util.actualizeaza_pret')}</button>
+        <button className="ghost" onClick={() => setFo('memento')}>{t('util.memento_adauga')}</button>
+      </div>
+      <Foaie deschis={fo === 'citire'} titlu={t('util.citire')} inchide={() => setFo(null)}>
       <form onSubmit={adaugaCitire}>
         <label>{t('util.luna')}<input type="month" required value={r.luna} onChange={(e) => setR({ ...r, luna: e.target.value })} /></label>
         {metrat && <>
@@ -167,14 +176,15 @@ function Detaliu({ u, hh, readings, reminders, reload, setErr, inapoi }) {
         {previzualizare != null && <p className="previz">{t('util.total')}: <b>{formatLei(previzualizare)}</b></p>}
         <button>{t('util.salveaza_citire')}</button>
       </form>
-
-      <h2>{t('util.pret_actual')}</h2>
+      </Foaie>
+      <Foaie deschis={fo === 'pret'} titlu={t('util.pret_actual')} inchide={() => setFo(null)}>
       <form onSubmit={actualizeaza}>
         {metrat && <label>{`${t('util.pret')} / ${u.unit}`}<input inputMode="decimal" value={pret} onChange={(e) => setPret(e.target.value)} /></label>}
         <label>{metrat ? t('util.taxa') : t('util.taxa_fix')}<input inputMode="decimal" value={taxa} onChange={(e) => setTaxa(e.target.value)} /></label>
         <small className="muted">{t('util.pret_aplicat')}</small>
         <button>{t('util.actualizeaza_pret')}</button>
       </form>
+      </Foaie>
 
       <h2>{t('util.istoric')}</h2>
       {readings.length ? (
@@ -197,6 +207,7 @@ function Detaliu({ u, hh, readings, reminders, reload, setErr, inapoi }) {
           <li key={x.id}><span>{x.title || t('memento.tip_' + x.kind)}<br /><small>{t('util.ziua_n', { zi: x.day_of_month })}</small></span>
             <button className="ghost mini" onClick={() => stergeMemento(x.id)}>{t('common.sterge')}</button></li>))}</ul>
       ) : <p className="muted">{t('util.fara_memento')}</p>}
+      <Foaie deschis={fo === 'memento'} titlu={t('util.memento_adauga')} inchide={() => setFo(null)}>
       <form onSubmit={adaugaMemento}>
         <label>{t('util.memento_tip')}
           <select value={m.kind} onChange={(e) => setM({ ...m, kind: e.target.value })}>
@@ -205,7 +216,8 @@ function Detaliu({ u, hh, readings, reminders, reload, setErr, inapoi }) {
         <label>{t('util.memento_titlu')}<input value={m.title} onChange={(e) => setM({ ...m, title: e.target.value })} /></label>
         <button>{t('util.memento_adauga')}</button>
       </form>
-      <button className="ghost" onClick={stergeUtil}>{t('util.sterge_util')}</button>
+      </Foaie>
+      <button className="danger" onClick={stergeUtil}>{t('util.sterge_util')}</button>
     </>
   );
 }

@@ -1,16 +1,20 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { t, errMsg } from '@/lib/t';
 import { azi, formatLei, formatData, formatOra, lunaNume, ziBuc, bucIso } from '@/lib/format';
+import Foaie from './Foaie';
 
 const ZILE = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
-export default function Calendar({ hh, user, events, bills, documents, reminders, utilities, reload, setErr }) {
+export default function Calendar({ hh, user, events, bills, documents, reminders, utilities, reload, setErr, start }) {
   const [luna, setLuna] = useState(azi().slice(0, 7));
   const [zi, setZi] = useState(azi());
   const gol = { id: null, title: '', ora: '', notes: '' };
   const [f, setF] = useState(gol);
+  const [arata, setArata] = useState(!!start);
+  useEffect(() => { if (start) setArata(true); }, [start]);
+  const inchide = () => { setArata(false); setF(gol); };
   const [y, m] = luna.split('-').map(Number);
   const nZile = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const offs = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
@@ -31,9 +35,9 @@ export default function Calendar({ hh, user, events, bills, documents, reminders
     const row = { title: f.title, starts_at: bucIso(zi, f.ora || '00:00'), all_day: !f.ora, notes: f.notes || null };
     const r = f.id ? await supabase.from('events').update(row).eq('id', f.id) : await supabase.from('events').insert({ ...row, household_id: hh, created_by: user.id });
     if (r.error) return setErr(errMsg(r.error));
-    setF(gol); reload();
+    inchide(); reload();
   }
-  async function sterge(id) { await supabase.from('events').delete().eq('id', id); setF(gol); reload(); }
+  async function sterge(id) { await supabase.from('events').delete().eq('id', id); inchide(); reload(); }
 
   const dezi = dePeZi(zi);
   return (
@@ -61,7 +65,7 @@ export default function Calendar({ hh, user, events, bills, documents, reminders
         <span><i className="d-doc" />{t('cal.leg_doc')}</span><span><i className="d-mem" />{t('cal.leg_mem')}</span>
       </div>
 
-      <h2>{formatData(zi)}</h2>
+      <div className="bar-top"><h2>{formatData(zi)}</h2><button className="plus" onClick={() => setArata(true)} aria-label={t('cal.adauga')}>+</button></div>
       {dezi.length ? (
         <ul className="card">{dezi.map((x) => (
           <li key={x.tip + x.id}>
@@ -74,13 +78,15 @@ export default function Calendar({ hh, user, events, bills, documents, reminders
           </li>))}</ul>
       ) : <p className="muted">{t('cal.nimic')}</p>}
 
+      <Foaie deschis={arata || !!f.id} titlu={f.id ? t('tr.editeaza') : t('cal.ev_nou')} inchide={inchide}>
       <form onSubmit={salveaza}>
         <label>{t('cal.ev_titlu')}<input required value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
         <label>{t('cal.ora')}<input type="time" value={f.ora} onChange={(e) => setF({ ...f, ora: e.target.value })} /></label>
         <label>{t('doc.note')}<input value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></label>
         <button>{f.id ? t('tr.salveaza') : t('cal.adauga')}</button>
-        {f.id && <button type="button" className="ghost" onClick={() => setF(gol)}>{t('common.anuleaza')}</button>}
+        {f.id && <button type="button" className="danger" onClick={() => sterge(f.id)}>{t('common.sterge')}</button>}
       </form>
+      </Foaie>
     </>
   );
 }

@@ -1,23 +1,27 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { t, errMsg } from '@/lib/t';
 import { formatLei, formatData, azi, addMonths, zile, zileTxt } from '@/lib/format';
+import Foaie from './Foaie';
 
 const RECUR = { none: 'bills.nu', monthly: 'bills.lunar', quarterly: 'bills.trimestrial', yearly: 'bills.anual' };
 const num = (v) => { const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 
-export default function Scadente({ hh, user, bills, cats, reload, setErr }) {
+export default function Scadente({ hh, user, bills, cats, reload, setErr, start }) {
   const gol = { id: null, title: '', amount: '', due_date: azi(), recurrence: 'none', category_id: '' };
   const [f, setF] = useState(gol);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const [arata, setArata] = useState(!!start);
+  useEffect(() => { if (start) setArata(true); }, [start]);
+  const inchide = () => { setArata(false); setF(gol); };
 
   async function salveaza(e) {
     e.preventDefault();
     const row = { title: f.title, amount: f.amount ? num(f.amount) : null, due_date: f.due_date, recurrence: f.recurrence, category_id: f.category_id || null };
     const r = f.id ? await supabase.from('bills').update(row).eq('id', f.id) : await supabase.from('bills').insert({ ...row, household_id: hh, created_by: user.id });
     if (r.error) return setErr(errMsg(r.error));
-    setF(gol); reload();
+    inchide(); reload();
   }
   async function plateste(b) {
     await supabase.from('bills').update({ paid: true, paid_at: new Date().toISOString() }).eq('id', b.id);
@@ -30,13 +34,14 @@ export default function Scadente({ hh, user, bills, cats, reload, setErr }) {
   }
   function editeaza(b) {
     setF({ id: b.id, title: b.title, amount: b.amount != null ? String(b.amount) : '', due_date: b.due_date, recurrence: b.recurrence, category_id: b.category_id || '' });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-  async function sterge(id) { await supabase.from('bills').delete().eq('id', id); if (f.id === id) setF(gol); reload(); }
+  async function sterge(id) { await supabase.from('bills').delete().eq('id', id); inchide(); reload(); }
   const stare = (b) => { const z = zile(b.due_date); return b.paid ? '' : z < 0 ? t('alerte.restanta', { n: zileTxt(-z) }) : z === 0 ? t('alerte.azi') : ''; };
 
   return (
     <>
+      <div className="bar-top"><h2>{t('sub.scadente')}</h2><button className="plus" onClick={() => setArata(true)} aria-label={t('common.adauga')}>+</button></div>
+      <Foaie deschis={arata || !!f.id} titlu={f.id ? t('tr.editeaza') : t('bills.nou')} inchide={inchide}>
       <form onSubmit={salveaza}>
         <label>{t('bills.titlu')}<input required value={f.title} onChange={set('title')} /></label>
         <label>{t('bills.suma')}<input inputMode="decimal" value={f.amount} onChange={set('amount')} /></label>
@@ -49,8 +54,9 @@ export default function Scadente({ hh, user, bills, cats, reload, setErr }) {
           <select value={f.recurrence} onChange={set('recurrence')}>{Object.entries(RECUR).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}</select></label>
         <small className="muted">{t('bills.ajutor')}</small>
         <button>{f.id ? t('tr.salveaza') : t('common.adauga')}</button>
-        {f.id && <button type="button" className="ghost" onClick={() => setF(gol)}>{t('common.anuleaza')}</button>}
+        {f.id && <button type="button" className="danger" onClick={() => sterge(f.id)}>{t('common.sterge')}</button>}
       </form>
+      </Foaie>
       {bills.length ? (
         <ul className="card">{bills.map((b) => (
           <li key={b.id} style={b.paid ? { opacity: 0.5 } : null}>

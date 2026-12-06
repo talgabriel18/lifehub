@@ -16,16 +16,17 @@ import Documente from './Documente';
 import Cont, { PoartaMfa } from './Cont';
 import Notificari from './Notificari';
 import Onboarding from './Onboarding';
+import Foaie from './Foaie';
 
-const TABS = ['acasa', 'bani', 'utilitati', 'calendar', 'documente', 'cont'];
-const SUBS = ['cheltuieli', 'venituri', 'scadente', 'bugete', 'rapoarte'];
+const TABS = ['acasa', 'bani', 'plus', 'utilitati', 'mai'];
+const SUBS = ['cheltuieli', 'venituri', 'scadente'];
 const ICONE = {
   acasa: 'M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z',
   bani: 'M3 7h15a3 3 0 013 3v8a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l11-4v4M16 14h2',
   utilitati: 'M13 2L4 14h7l-1 8 9-12h-7z',
   calendar: 'M5 4h14a1 1 0 011 1v15a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zM4 9h16M8 2v4M16 2v4',
   documente: 'M6 2h8l5 5v13a1 1 0 01-1 1H6a1 1 0 01-1-1V3a1 1 0 011-1zM14 2v5h5M8 13h8M8 17h5',
-  cont: 'M20 21v-1a5 5 0 00-5-5H9a5 5 0 00-5 5v1M12 11a4 4 0 100-8 4 4 0 000 8z',
+  mai: 'M5 12h.01M12 12h.01M19 12h.01',
 };
 const num = (v) => { const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 
@@ -76,6 +77,9 @@ function Main({ user }) {
   const [incarcat, setIncarcat] = useState(false);
   const [onbGata, setOnbGata] = useState(false);
   const [notif, setNotif] = useState(false);
+  const [pagina, setPagina] = useState(null);
+  const [plus, setPlus] = useState(false);
+  const [rapid, setRapid] = useState(null);
 
   const load = useCallback(async (hid) => {
     const q = (tabel, ord, asc = true, lim) => {
@@ -135,9 +139,25 @@ function Main({ user }) {
   const alerte = calculeazaAlerte({ reminders, utilities, bills, documents, events, budgets, cats, expenses });
   async function faGata(id) { await supabase.from('reminders').update({ last_done: azi() }).eq('id', id); reload(); }
   function deschide(a) {
-    if (a.tab) { setTab(a.tab); if (a.sub) setSub(a.sub); if (a.sel) setSel(a.sel); }
+    if (a.tab === 'calendar' || a.tab === 'documente') { setTab('mai'); setPagina(a.tab); }
+    else if (a.sub === 'bugete') { setTab('mai'); setPagina('bugete'); }
+    else if (a.tab) { setTab(a.tab); if (a.sub) setSub(a.sub); if (a.sel) setSel(a.sel); }
     setNotif(false);
   }
+  function rapidAdd(tip) {
+    setPlus(false); setRapid({ tip });
+    if (tip === 'cheltuiala') { setTab('bani'); setSub('cheltuieli'); }
+    else if (tip === 'venit') { setTab('bani'); setSub('venituri'); }
+    else if (tip === 'scadenta') { setTab('bani'); setSub('scadente'); }
+    else if (tip === 'citire') { setTab('utilitati'); setSel(null); }
+    else if (tip === 'eveniment') { setTab('mai'); setPagina('calendar'); }
+    else if (tip === 'document') { setTab('mai'); setPagina('documente'); }
+  }
+  useEffect(() => {
+    if (!rapid) return undefined;
+    const id = setTimeout(() => setRapid(null), 500);
+    return () => clearTimeout(id);
+  }, [rapid]);
 
   const p = { hh, user, members, cats, expenses, bills, bal, utilities, readings, reminders, reload, setErr };
   const eProprietar = hhs.find((h) => h.id === hh)?.role === 'owner';
@@ -145,10 +165,18 @@ function Main({ user }) {
     && !utilities.length && !expenses.length && !incomes.length && !readings.length;
   const numeMic = (profil.first_name || profil.full_name || '').split(' ')[0];
 
+  const numeGosp = hhs.find((h) => h.id === hh)?.name;
+  const rt = rapid?.tip;
+  const paginaJsx = pagina === 'calendar'
+    ? <Calendar hh={hh} user={user} events={events} bills={bills} documents={documents} reminders={reminders} utilities={utilities} reload={reload} setErr={setErr} start={rt === 'eveniment'} />
+    : pagina === 'documente' ? <Documente hh={hh} user={user} documents={documents} reload={reload} setErr={setErr} start={rt === 'document'} />
+    : pagina === 'bugete' ? <Bugete hh={hh} cats={cats} expenses={expenses} budgets={budgets} reload={reload} setErr={setErr} />
+    : <Rapoarte expenses={expenses} incomes={incomes} readings={readings} utilities={utilities} cats={cats} />;
+
   return (
     <div className="shell">
-      <header>
-        <div className="brand"><span className="logo">L</span><h1>{t('app.nume')}</h1></div>
+      <header className="top">
+        <div className="brand"><span className="logo">L</span><div className="tit"><h1>{t('app.nume')}</h1>{numeGosp && <small>{numeGosp}</small>}</div></div>
         <div className="hbtns">
           <button className="ib" onClick={() => setNotif(true)} aria-label={t('alerte.titlu')}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0" /></svg>
@@ -157,7 +185,7 @@ function Main({ user }) {
         </div>
       </header>
       {err && <p className="err" onClick={() => setErr('')}>{err}</p>}
-      <main key={tab}>
+      <main key={tab + (pagina || '')}>
         {!hh ? <p className="muted">{t('common.se_incarca')}</p>
           : tab === 'acasa' ? (
             <Acasa expenses={toate} expenseRaw={expenses} incomes={incomes} bills={bills} members={members} cats={cats} budgets={budgets}
@@ -165,28 +193,37 @@ function Main({ user }) {
               deschide={deschide} faGata={faGata} />)
           : tab === 'bani' ? (<>
               <div className="seg">{SUBS.map((k) => <button key={k} className={sub === k ? 'on' : ''} onClick={() => setSub(k)}>{t('sub.' + k)}</button>)}</div>
-              {sub === 'cheltuieli' && <Tranzactii kind="cheltuieli" items={expenses} {...p} />}
-              {sub === 'venituri' && <Tranzactii kind="venituri" items={incomes} {...p} />}
-              {sub === 'scadente' && <Scadente {...p} />}
-              {sub === 'bugete' && <Bugete hh={hh} cats={cats} expenses={expenses} budgets={budgets} reload={reload} setErr={setErr} />}
-              {sub === 'rapoarte' && <Rapoarte expenses={expenses} incomes={incomes} readings={readings} utilities={utilities} cats={cats} />}
+              {sub === 'cheltuieli' && <Tranzactii kind="cheltuieli" items={expenses} start={rt === 'cheltuiala'} {...p} />}
+              {sub === 'venituri' && <Tranzactii kind="venituri" items={incomes} start={rt === 'venit'} {...p} />}
+              {sub === 'scadente' && <Scadente start={rt === 'scadenta'} {...p} />}
             </>)
           : tab === 'utilitati' ? <Utilitati {...p} sel={sel} setSel={setSel} />
-          : tab === 'calendar' ? <Calendar hh={hh} user={user} events={events} bills={bills} documents={documents} reminders={reminders} utilities={utilities} reload={reload} setErr={setErr} />
-          : tab === 'documente' ? <Documente hh={hh} user={user} documents={documents} reload={reload} setErr={setErr} />
+          : pagina ? (<>
+              <button className="ghost back" onClick={() => setPagina(null)}>‹ {t('nav.mai')}</button>
+              {(pagina === 'calendar' || pagina === 'rapoarte') && <h2 className="pagina-t">{t('pag.' + pagina)}</h2>}
+              {paginaJsx}
+            </>)
           : (
             <Cont user={user} profil={profil} hhs={hhs} hh={hh} schimba={schimba} reloadHhs={loadHhs}
-              reloadProfil={loadProfil} reload={reload} setErr={setErr}>
+              reloadProfil={loadProfil} reload={reload} setErr={setErr} deschidePagina={setPagina}>
               <Members {...p} />
             </Cont>)}
       </main>
-      <nav>
-        {TABS.map((k) => (
-          <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)} aria-label={t('nav.' + k)}>
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={ICONE[k]} /></svg>
-            <span>{t('nav.' + k)}</span>
-          </button>))}
+      <nav className="tabbar">
+        {TABS.map((k) => (k === 'plus'
+          ? <button key="plus" className="fab" onClick={() => setPlus(true)} aria-label={t('nav.plus')}>+</button>
+          : (
+            <button key={k} className={tab === k ? 'on' : ''} onClick={() => { setTab(k); if (k === 'mai') setPagina(null); }} aria-label={t('nav.' + k)}>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth={k === 'mai' ? 3 : 1.8} strokeLinecap="round" strokeLinejoin="round"><path d={ICONE[k]} /></svg>
+              <span>{t('nav.' + k)}</span>
+            </button>)))}
       </nav>
+      <Foaie deschis={plus} titlu={t('plus.titlu')} inchide={() => setPlus(false)}>
+        <div className="grila">
+          {[['cheltuiala', '🧾'], ['venit', '💰'], ['scadenta', '📅'], ['citire', '⚡'], ['eveniment', '🗓️'], ['document', '📄']].map(([k, ic]) => (
+            <button key={k} className="tile-q" onClick={() => rapidAdd(k)}><span>{ic}</span>{t('plus.' + k)}</button>))}
+        </div>
+      </Foaie>
       {notif && <Notificari lista={alerte} inchide={() => setNotif(false)} deschide={deschide} faGata={faGata} />}
       {arataOnb && <Onboarding hh={hh} user={user} nume={numeMic} hhNume={hhs.find((h) => h.id === hh)?.name} proprietar={eProprietar} reload={reload} gata={() => setOnbGata(true)} />}
     </div>
@@ -217,7 +254,6 @@ function Members({ hh, user, members, bal, reload, setErr }) {
 
   return (
     <>
-      <h2>{t('members.titlu')}</h2>
       <ul>{members.map((m) => {
         const s = sold(m.user_id);
         return (

@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { t, errMsg } from '@/lib/t';
+import Foaie from './Foaie';
 
 export function PoartaMfa({ gata }) {
   const [cod, setCod] = useState('');
@@ -74,7 +75,6 @@ function Securitate({ user, setErr }) {
   }
   return (
     <>
-      <h2>{t('cont.securitate')}</h2>
       {info && <p className="muted">{info}</p>}
       <form onSubmit={schimbaEmail}>
         <label>{t('cont.email_nou')}<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={user.email} autoComplete="email" /></label>
@@ -161,7 +161,6 @@ function Gospodarii({ hhs, hh, schimba, reloadHhs, setErr }) {
   }
   return (
     <>
-      <h2>{t('cont.gospodarii')}</h2>
       <div className="chips">
         {hhs.map((h) => <button key={h.id} className={h.id === hh ? 'on' : ''} onClick={() => schimba(h.id)}>{h.name}</button>)}
       </div>
@@ -187,33 +186,52 @@ function Tema() {
   }
   return (
     <>
-      <h2>{t('cont.tema')}</h2>
       <div className="chips">{[['auto', 'tema_auto'], ['light', 'tema_luminos'], ['dark', 'tema_intunecat']].map(([k, l]) => (
         <button key={k} className={v === k ? 'on' : ''} onClick={() => alege(k)}>{t('cont.' + l)}</button>))}</div>
     </>
   );
 }
 
-export default function Cont({ user, profil, hhs, hh, schimba, reloadHhs, reloadProfil, reload, setErr, children }) {
+export default function Cont({ user, profil, hhs, hh, schimba, reloadHhs, reloadProfil, reload, setErr, deschidePagina, children }) {
+  const [fo, setFo] = useState(null);
   const nume = (profil.full_name || '').trim() || user.email;
   const initiale = nume.split(' ').map((x) => x[0]).slice(0, 2).join('').toUpperCase();
+  const inchide = () => setFo(null);
+  const rand = (ic, titlu, onClick) => (
+    <button key={titlu} className="meniu-r" onClick={onClick}>
+      <span className="cico">{ic}</span><span className="info"><b>{titlu}</b></span><span className="chev">›</span>
+    </button>);
   return (
     <>
       <section className="cont-top">
         <span className="avatar">{initiale}</span>
         <div><b>{nume}</b><small>{user.email}</small></div>
       </section>
-      <h2>{t('cont.profil')}</h2>
-      <Profil key={`${profil.first_name}|${profil.last_name}|${profil.full_name}`} user={user} profil={profil} reload={reload} reloadProfil={reloadProfil} setErr={setErr} />
-      <Gospodarii hhs={hhs} hh={hh} schimba={schimba} reloadHhs={reloadHhs} setErr={setErr} />
-      {children}
-      <Tema />
-      <Securitate user={user} setErr={setErr} />
-      <details className="card pad">
-        <summary>{t('cont.termeni')}</summary>
-        {[1, 2, 3, 4].map((i) => <p key={i}>{t('cont.termeni_' + i)}</p>)}
-      </details>
+      <h2>{t('cont.grup_plan')}</h2>
+      <div className="card meniu">{[['🗓️', 'calendar'], ['📄', 'documente'], ['🎯', 'bugete'], ['📊', 'rapoarte']].map(([ic, k]) => rand(ic, t('pag.' + k), () => deschidePagina(k)))}</div>
+      <h2>{t('cont.grup_cont')}</h2>
+      <div className="card meniu">
+        {rand('👤', t('cont.profil'), () => setFo('profil'))}
+        {rand('🏠', t('cont.gospodarii'), () => setFo('gosp'))}
+        {rand('👥', t('cont.membri'), () => setFo('membri'))}
+        {rand('🔒', t('cont.securitate'), () => setFo('sec'))}
+        {rand('🎨', t('cont.tema'), () => setFo('tema'))}
+        {rand('📜', t('cont.termeni'), () => setFo('termeni'))}
+      </div>
       <button className="ghost wide" onClick={() => supabase.auth.signOut()}>{t('common.iesire')}</button>
+
+      <Foaie deschis={fo === 'profil'} titlu={t('cont.profil')} inchide={inchide}>
+        <Profil key={`${profil.first_name}|${profil.last_name}|${profil.full_name}`} user={user} profil={profil} reload={reload} reloadProfil={reloadProfil} setErr={setErr} />
+      </Foaie>
+      <Foaie deschis={fo === 'gosp'} titlu={t('cont.gospodarii')} inchide={inchide}>
+        <Gospodarii hhs={hhs} hh={hh} schimba={(id) => { schimba(id); inchide(); }} reloadHhs={reloadHhs} setErr={setErr} />
+      </Foaie>
+      <Foaie deschis={fo === 'membri'} titlu={t('cont.membri')} inchide={inchide}>{children}</Foaie>
+      <Foaie deschis={fo === 'sec'} titlu={t('cont.securitate')} inchide={inchide}><Securitate user={user} setErr={setErr} /></Foaie>
+      <Foaie deschis={fo === 'tema'} titlu={t('cont.tema')} inchide={inchide}><Tema /></Foaie>
+      <Foaie deschis={fo === 'termeni'} titlu={t('cont.termeni')} inchide={inchide}>
+        {[1, 2, 3, 4].map((i) => <p key={i} className="muted">{t('cont.termeni_' + i)}</p>)}
+      </Foaie>
     </>
   );
 }

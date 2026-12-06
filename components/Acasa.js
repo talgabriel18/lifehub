@@ -1,11 +1,9 @@
 'use client';
 import { t } from '@/lib/t';
-import { formatLei, formatData, azi, lunaNume } from '@/lib/format';
-import { useCount, CULORI_UTIL } from '@/lib/ui';
+import { formatLei, azi, lunaNume } from '@/lib/format';
+import { useCount, iconCat, culoareCat } from '@/lib/ui';
 import Casa3D from './Casa3D';
 import { ListaAlerte } from './Notificari';
-
-const CULORI = ['#3DDC97', '#6C8CFF', '#FFB547', '#FF7A8A', '#A78BFA'];
 
 export default function Acasa({ expenses, expenseRaw, incomes, bills, members, cats, budgets, utilities, readings, user, alerte, deschide, faGata, toateAlertele }) {
   const nume = (members.find((m) => m.user_id === user.id)?.name || '').split(' ')[0];
@@ -22,28 +20,19 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
   const max = Math.max(...serie.map((x) => x.v), 1);
   const ven = incomes.filter((x) => x.income_date.slice(0, 7) === acum).reduce((s, x) => s + Number(x.amount), 0);
   const ramas = ven - curent;
-  const afis = useCount(curent);
-  const tilt = (e) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
-    e.currentTarget.style.transform = `perspective(900px) rotateY(${px * 8}deg) rotateX(${-py * 8}deg)`;
-  };
-  const reset = (e) => { e.currentTarget.style.transform = ''; };
+  const afis = useCount(ramas);
 
   const pe = {};
   expenses.filter((e) => luna(e) === acum).forEach((e) => {
     const n = e.label || cats.find((c) => c.id === e.category_id)?.name || t('exp.fara_cat');
     pe[n] = (pe[n] || 0) + Number(e.amount);
   });
-  const top = Object.entries(pe).sort((x, z) => z[1] - x[1]).slice(0, 5);
+  const top = Object.entries(pe).sort((x, z) => z[1] - x[1]).slice(0, 6);
   const C = 2 * Math.PI * 40;
   let off = 0;
 
   const deplata = bills.filter((b) => !b.paid);
-  const sumaDeplata = deplata.reduce((s, b) => s + Number(b.amount || 0), 0);
   const urm = deplata.slice(0, 4);
-  const zi = (d) => d.slice(8, 10);
-
   const valori = readings.filter((r) => r.period.slice(0, 7) === acum).map((r) => {
     const u = utilities.find((x) => x.id === r.utility_id);
     return u ? { nume: u.name, kind: u.kind, valoare: Number(r.amount) } : null;
@@ -57,32 +46,51 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
   return (
     <>
       {nume && <p className="salut">{t('home.salut', { nume })}</p>}
+      <section className="hero">
+        <p>{t('home.ramas')} · {lunaNume(acum)}</p>
+        <strong className={ramas < 0 ? 'minus' : ''}>{formatLei(afis)}</strong>
+        <div className="pills">
+          <span><i>↓</i><small>{t('home.venituri_s')}</small><b>{formatLei(ven)}</b></span>
+          <span><i>↑</i><small>{t('home.cheltuieli_s')}</small><b>{formatLei(curent)}</b></span>
+        </div>
+      </section>
+
       {alerte.length > 0 && (<>
         <h2>{t('home.alerte')}{toateAlertele > alerte.length ? ` (${toateAlertele})` : ''}</h2>
         <ListaAlerte lista={alerte} deschide={deschide} faGata={faGata} />
       </>)}
 
-      <section className="hero" onPointerMove={tilt} onPointerLeave={reset}>
-        <p>{t('home.luna')} · {lunaNume(acum)}</p>
-        <strong>{formatLei(afis)}</strong>
-        {dif !== null && <span className={`chip ${dif > 0 ? 'up' : 'down'}`}>{dif > 0 ? '+' : ''}{dif}% {t('home.fata_de')}</span>}
-        <div className="bars" aria-label={t('home.ultimele6')}>
-          {serie.map((x, i) => (
-            <div key={x.k} className="bar">
-              <i className={i === 5 ? 'now' : ''} style={{ height: `${Math.max((x.v / max) * 100, 4)}%` }} />
-              <span>{lunaNume(x.k, 'short')}</span>
-            </div>))}
+      <h2>{t('home.pe_categorii')}</h2>
+      {top.length && curent > 0 ? (
+        <div className="card cat2">
+          <svg viewBox="0 0 100 100" className="donut" role="img" aria-label={t('home.pe_categorii')}>
+            <circle cx="50" cy="50" r="40" fill="none" stroke="var(--line)" strokeWidth="13" />
+            {top.map(([n, v]) => {
+              const len = (C * v) / curent;
+              const el = <circle key={n} cx="50" cy="50" r="40" fill="none" stroke={culoareCat(n)} strokeWidth="13" strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-off} transform="rotate(-90 50 50)" />;
+              off += len;
+              return el;
+            })}
+            <text x="50" y="49" textAnchor="middle" fontSize="11" fontWeight="800" fill="var(--ink)">{Math.round(curent).toLocaleString('ro-RO')}</text>
+            <text x="50" y="60" textAnchor="middle" fontSize="6.5" fill="var(--mut)">lei</text>
+          </svg>
+          <ul>{top.map(([n, v]) => (
+            <li key={n}>
+              <span className="row"><span className="cico sm" style={{ background: culoareCat(n) + '24' }}>{iconCat(n)}</span>{n}</span>
+              <span className="sum">{formatLei(v)}<small>{Math.round((v / curent) * 100)}%</small></span>
+            </li>))}</ul>
         </div>
-      </section>
+      ) : <p className="muted">{t('home.fara_date')}</p>}
 
-      <div className="tiles">
-        <div className="tile"><small>{t('home.venituri')}</small><b className="pos">{formatLei(ven)}</b></div>
-        <div className="tile"><small>{t('home.ramas')}</small><b className={ramas < 0 ? 'neg' : 'pos'}>{formatLei(ramas)}</b></div>
-        <div className="tile"><small>{t('home.neplatite')}</small><b>{deplata.length}</b><span>{formatLei(sumaDeplata)}</span></div>
-        <div className="tile"><small>{t('home.luna_trecuta')}</small><b>{formatLei(trecut)}</b></div>
+      <div className="bar-top"><h2>{t('home.ultimele6')}</h2>
+        {dif !== null && <span className={`chip ${dif > 0 ? 'up' : 'down'}`}>{dif > 0 ? '+' : ''}{dif}% {t('home.fata_de')}</span>}</div>
+      <div className="card chart">
+        {serie.map((x, i) => (
+          <div key={x.k} className="bar">
+            <i className={i === 5 ? '' : 'dim'} style={{ height: `${Math.max((x.v / max) * 100, 4)}%` }} />
+            <span>{lunaNume(x.k, 'short')}</span>
+          </div>))}
       </div>
-
-      <Casa3D valori={valori} />
 
       {bug.length > 0 && (<>
         <h2>{t('home.bugete')}</h2>
@@ -90,37 +98,23 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
           const r = x.chelt / x.limita;
           return (
             <li key={x.nume} className="col">
-              <span className="rowb"><span>{x.nume}</span><span className="sum">{formatLei(x.chelt)} / {formatLei(x.limita)}</span></span>
+              <span className="rowb"><span className="row"><span className="cico sm" style={{ background: culoareCat(x.nume) + '24' }}>{iconCat(x.nume)}</span>{x.nume}</span>
+                <span className="sum">{formatLei(x.chelt)} / {formatLei(x.limita)}</span></span>
               <span className={`prog ${r >= 1 ? 'bad' : r >= 0.8 ? 'warn' : ''}`}><i style={{ width: `${Math.min(r * 100, 100)}%` }} /></span>
             </li>);
         })}</ul>
       </>)}
 
-      <h2>{t('home.pe_categorii')}</h2>
-      {top.length && curent > 0 ? (
-        <div className="card cat">
-          <svg viewBox="0 0 100 100" className="donut" role="img" aria-label={t('home.pe_categorii')}>
-            <circle cx="50" cy="50" r="40" fill="none" stroke="var(--line)" strokeWidth="14" />
-            {top.map(([n, v], i) => {
-              const len = (C * v) / curent;
-              const el = <circle key={n} cx="50" cy="50" r="40" fill="none" stroke={CULORI[i]} strokeWidth="14" strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-off} transform="rotate(-90 50 50)" />;
-              off += len;
-              return el;
-            })}
-          </svg>
-          <ul>{top.map(([n, v], i) => (
-            <li key={n}><span><i className="dot" style={{ background: CULORI[i] }} />{n}</span><span className="sum">{formatLei(v)}</span></li>))}</ul>
-        </div>
-      ) : <p className="muted">{t('home.fara_date')}</p>}
-
       <h2>{t('home.urmatoarele')}</h2>
       {urm.length ? (
         <ul className="card">{urm.map((b) => (
           <li key={b.id}>
-            <span className="row"><span className={`datec ${b.due_date < azi() ? 'late' : ''}`}><b>{zi(b.due_date)}</b>{lunaNume(b.due_date.slice(0, 7), 'short')}</span>{b.title}</span>
+            <span className="row"><span className={`datec ${b.due_date < azi() ? 'late' : ''}`}><b>{b.due_date.slice(8, 10)}</b>{lunaNume(b.due_date.slice(0, 7), 'short')}</span>{b.title}</span>
             <span className="sum">{b.amount != null ? formatLei(b.amount) : ''}</span>
           </li>))}</ul>
       ) : <p className="muted">{t('home.nicio')}</p>}
+
+      <Casa3D valori={valori} />
     </>
   );
 }

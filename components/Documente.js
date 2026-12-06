@@ -1,14 +1,15 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { t, errMsg } from '@/lib/t';
 import { formatData, zile, zileTxt } from '@/lib/format';
+import Foaie from './Foaie';
 
 const CATEGORII = ['identitate', 'locuinta', 'auto', 'sanatate', 'asigurari', 'garantii', 'contracte', 'facturi', 'altele'];
 const MAX = 15 * 1024 * 1024;
 const icon = (p) => (/\.pdf$/i.test(p) ? '📄' : /\.(png|jpe?g|webp|heic)$/i.test(p) ? '🖼️' : '📎');
 
-export default function Documente({ hh, user, documents, reload, setErr }) {
+export default function Documente({ hh, user, documents, reload, setErr, start }) {
   const gol = { id: null, title: '', category: 'altele', expires_on: '', remind_days: '30', notes: '' };
   const [f, setF] = useState(gol);
   const [fisier, setFisier] = useState(null);
@@ -17,6 +18,9 @@ export default function Documente({ hh, user, documents, reload, setErr }) {
   const [q, setQ] = useState('');
   const [ocupat, setOcupat] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const [arata, setArata] = useState(!!start);
+  useEffect(() => { if (start) setArata(true); }, [start]);
+  const inchide = () => { setArata(false); setF(gol); setFisier(null); };
 
   async function salveaza(e) {
     e.preventDefault();
@@ -35,7 +39,7 @@ export default function Documente({ hh, user, documents, reload, setErr }) {
         const { error } = await supabase.from('documents').insert({ ...date, household_id: hh, file_path: cale, created_by: user.id });
         if (error) { await supabase.storage.from('documents').remove([cale]); throw error; }
       }
-      setF(gol); setFisier(null); setCheieF(cheieF + 1); reload();
+      inchide(); setCheieF(cheieF + 1); reload();
     } catch (er) { setErr(errMsg(er)); }
     setOcupat(false);
   }
@@ -53,7 +57,6 @@ export default function Documente({ hh, user, documents, reload, setErr }) {
   }
   function editeaza(d) {
     setF({ id: d.id, title: d.title, category: d.category || 'altele', expires_on: d.expires_on || '', remind_days: String(d.remind_days ?? 30), notes: d.notes || '' });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   const lista = documents
@@ -62,6 +65,8 @@ export default function Documente({ hh, user, documents, reload, setErr }) {
 
   return (
     <>
+      <div className="bar-top"><h2>{t('pag.documente')}</h2><button className="plus" onClick={() => setArata(true)} aria-label={t('common.adauga')}>+</button></div>
+      <Foaie deschis={arata || !!f.id} titlu={f.id ? t('tr.editeaza') : t('doc.incarca')} inchide={inchide}>
       <form onSubmit={salveaza}>
         {!f.id && <label>{t('doc.fisier')}<input key={cheieF} type="file" accept="application/pdf,image/*" required onChange={(e) => setFisier(e.target.files[0] || null)} /></label>}
         <label>{t('doc.titlu_doc')}<input value={f.title} onChange={set('title')} placeholder={fisier?.name || ''} /></label>
@@ -71,8 +76,9 @@ export default function Documente({ hh, user, documents, reload, setErr }) {
         {f.expires_on && <label>{t('doc.memento_zile')}<input type="number" min="1" max="365" value={f.remind_days} onChange={set('remind_days')} /></label>}
         <label>{t('doc.note')}<input value={f.notes} onChange={set('notes')} /></label>
         <button disabled={ocupat}>{ocupat ? t('doc.se_incarca') : f.id ? t('tr.salveaza') : t('doc.incarca')}</button>
-        {f.id && <button type="button" className="ghost" onClick={() => setF(gol)}>{t('common.anuleaza')}</button>}
+        {f.id && <button type="button" className="danger" onClick={() => { sterge(documents.find((x) => x.id === f.id)); inchide(); }}>{t('common.sterge')}</button>}
       </form>
+      </Foaie>
 
       <div className="chips">
         {['toate', ...CATEGORII].map((k) => <button key={k} className={filtru === k ? 'on' : ''} onClick={() => setFiltru(k)}>{k === 'toate' ? t('doc.toate') : t('doc.cat.' + k)}</button>)}

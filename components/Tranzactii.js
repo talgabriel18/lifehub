@@ -1,24 +1,34 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { t, errMsg } from '@/lib/t';
-import { formatLei, formatData, azi } from '@/lib/format';
+import { formatLei, azi, lunaNume } from '@/lib/format';
+import { iconCat, culoareCat, etichetaZi } from '@/lib/ui';
+import Foaie from './Foaie';
 
 const num = (v) => { const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 
-export default function Tranzactii({ kind, hh, user, members, cats, items, reload, setErr }) {
+export default function Tranzactii({ kind, hh, user, members, cats, items, reload, setErr, start }) {
   const venit = kind === 'venituri';
   const tabel = venit ? 'incomes' : 'expenses';
   const dcol = venit ? 'income_date' : 'expense_date';
   const lista = cats.filter((c) => c.kind === (venit ? 'income' : 'expense'));
   const gol = { id: null, description: '', amount: '', category_id: '', date: azi(), paid_by: user.id, split: false };
   const [f, setF] = useState(gol);
+  const [arata, setArata] = useState(!!start);
   const [luna, setLuna] = useState(azi().slice(0, 7));
   const [q, setQ] = useState('');
+  useEffect(() => { if (start) setArata(true); }, [start]);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+  const inchide = () => { setArata(false); setF(gol); };
   const cat = (id) => cats.find((c) => c.id === id)?.name || t('exp.fara_cat');
+  const muta = (n) => { const [y, m] = luna.split('-').map(Number); setLuna(new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7)); };
+
   const vizibile = items.filter((x) => x[dcol].slice(0, 7) === luna && x.description.toLowerCase().includes(q.toLowerCase()));
   const total = vizibile.reduce((s, x) => s + Number(x.amount), 0);
+  const grupuri = {};
+  vizibile.forEach((x) => { (grupuri[x[dcol]] = grupuri[x[dcol]] || []).push(x); });
+  const zileL = Object.keys(grupuri).sort().reverse();
 
   async function salveaza(e) {
     e.preventDefault();
@@ -38,47 +48,57 @@ export default function Tranzactii({ kind, hh, user, members, cats, items, reloa
         await supabase.from('expenses').update({ is_split: false }).eq('id', id);
       }
     }
-    setF({ ...gol, category_id: f.category_id, paid_by: f.paid_by }); reload();
+    inchide(); reload();
   }
   function editeaza(x) {
     setF({ id: x.id, description: x.description, amount: String(x.amount), category_id: x.category_id || '', date: x[dcol], paid_by: x.paid_by || user.id, split: !!x.is_split });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-  async function sterge(id) { await supabase.from(tabel).delete().eq('id', id); if (f.id === id) setF(gol); reload(); }
+  async function sterge(id) { await supabase.from(tabel).delete().eq('id', id); inchide(); reload(); }
 
   return (
     <>
-      <form onSubmit={salveaza}>
-        <label>{t('exp.descriere')}<input required value={f.description} onChange={set('description')} /></label>
-        <label>{t('exp.suma')}<input required inputMode="decimal" value={f.amount} onChange={set('amount')} /></label>
-        <label>{t('exp.categorie')}
-          <select value={f.category_id} onChange={set('category_id')}>
-            <option value="">{t('exp.fara_cat')}</option>
-            {lista.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select></label>
-        <label>{t('exp.data')}<input type="date" value={f.date} onChange={set('date')} /></label>
-        {!venit && members.length > 1 && <>
-          <label>{t('exp.platit_de')}
-            <select value={f.paid_by} onChange={set('paid_by')}>{members.map((m) => <option key={m.user_id} value={m.user_id}>{m.name}</option>)}</select></label>
-          <label className="chk"><input type="checkbox" checked={f.split} onChange={set('split')} />{t('exp.imparte')}</label></>}
-        <button>{f.id ? t('tr.salveaza') : venit ? t('tr.adauga_venit') : t('tr.adauga_chelt')}</button>
-        {f.id && <button type="button" className="ghost" onClick={() => setF(gol)}>{t('common.anuleaza')}</button>}
-      </form>
-
-      <div className="filtre">
-        <input type="month" value={luna} onChange={(e) => setLuna(e.target.value)} aria-label={t('tr.luna')} />
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('tr.cauta')} />
+      <div className="nav-per">
+        <button className="ghost" onClick={() => muta(-1)} aria-label="‹">‹</button>
+        <b>{lunaNume(luna)} {luna.slice(0, 4)}</b>
+        <button className="ghost" onClick={() => muta(1)} aria-label="›">›</button>
       </div>
-      <p className="tot">{t('tr.total_luna')}: <b className={venit ? 'pos' : ''}>{formatLei(total)}</b></p>
-      {vizibile.length ? (
-        <ul className="card">{vizibile.map((x) => (
-          <li key={x.id}>
-            <span>{x.description}<br /><small>{cat(x.category_id)} · {formatData(x[dcol])}{x.is_split ? ` · ${t('exp.impartit')}` : ''}</small></span>
-            <span className="sum">{venit ? '+' : ''}{formatLei(x.amount)}<br />
-              <button className="ghost mini" onClick={() => editeaza(x)}>{t('common.modifica')}</button>{' '}
-              <button className="ghost mini" onClick={() => sterge(x.id)}>{t('common.sterge')}</button></span>
-          </li>))}</ul>
-      ) : <p className="muted">{t('common.gol')}</p>}
+      <section className="sumar">
+        <div><small>{t('tr.total_luna')}</small><b className={venit ? 'pos' : ''}>{venit ? '+' : ''}{formatLei(total)}</b></div>
+        <button className="plus" onClick={() => setArata(true)} aria-label={t('common.adauga')}>+</button>
+      </section>
+      <input type="search" className="cauta" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('tr.cauta')} />
+
+      {zileL.length ? zileL.map((d) => (
+        <div key={d} className="grup">
+          <div className="grup-h"><span>{etichetaZi(d)}</span><span>{formatLei(grupuri[d].reduce((s, x) => s + Number(x.amount), 0))}</span></div>
+          <ul className="card">{grupuri[d].map((x) => (
+            <li key={x.id}>
+              <button className="rand" onClick={() => editeaza(x)}>
+                <span className="cico" style={{ background: culoareCat(cat(x.category_id)) + '24' }}>{iconCat(cat(x.category_id))}</span>
+                <span className="info"><b>{x.description}</b><small>{cat(x.category_id)}{x.is_split ? ` · ${t('exp.impartit')}` : ''}</small></span>
+                <span className={`sum ${venit ? 'pos' : ''}`}>{venit ? '+' : '−'}{formatLei(x.amount)}</span>
+              </button>
+            </li>))}</ul>
+        </div>)) : <p className="muted">{t('common.gol')}</p>}
+
+      <Foaie deschis={arata || !!f.id} titlu={f.id ? t('tr.editeaza') : venit ? t('tr.adauga_venit') : t('tr.adauga_chelt')} inchide={inchide}>
+        <form onSubmit={salveaza}>
+          <label>{t('exp.suma')}<input required autoFocus={!f.id} inputMode="decimal" value={f.amount} onChange={set('amount')} /></label>
+          <label>{t('exp.descriere')}<input required value={f.description} onChange={set('description')} /></label>
+          <label>{t('exp.categorie')}
+            <select value={f.category_id} onChange={set('category_id')}>
+              <option value="">{t('exp.fara_cat')}</option>
+              {lista.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select></label>
+          <label>{t('exp.data')}<input type="date" value={f.date} onChange={set('date')} /></label>
+          {!venit && members.length > 1 && <>
+            <label>{t('exp.platit_de')}
+              <select value={f.paid_by} onChange={set('paid_by')}>{members.map((m) => <option key={m.user_id} value={m.user_id}>{m.name}</option>)}</select></label>
+            <label className="chk"><input type="checkbox" checked={f.split} onChange={set('split')} />{t('exp.imparte')}</label></>}
+          <button>{f.id ? t('tr.salveaza') : t('common.salveaza')}</button>
+          {f.id && <button type="button" className="danger" onClick={() => sterge(f.id)}>{t('common.sterge')}</button>}
+        </form>
+      </Foaie>
     </>
   );
 }
