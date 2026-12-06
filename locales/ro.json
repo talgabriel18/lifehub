@@ -58,7 +58,10 @@
     "bugete": "Bugete",
     "alerte": "De rezolvat",
     "venituri_s": "Venituri",
-    "cheltuieli_s": "Cheltuieli"
+    "cheltuieli_s": "Cheltuieli",
+    "azi": "Azi",
+    "saptamana": "Săptămâna",
+    "luna_s": "Luna"
   },
   "exp": {
     "descriere": "Descriere",
@@ -348,5 +351,11 @@
     "documente": "Acte și documente",
     "bugete": "Bugete și categorii",
     "rapoarte": "Rapoarte"
+  },
+  "rapid": {
+    "titlu": "Adăugare rapidă",
+    "placeholder": "Ex.: cafea 15  ·  +salariu 4500",
+    "ajutor": "Scrie ce ai cumpărat și suma; aleg eu categoria. Cu + în față, e venit.",
+    "adauga": "Adaugă"
   }
 }
