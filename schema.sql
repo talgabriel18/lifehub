@@ -160,24 +160,6 @@ create table public.notifications (
 );
 create index on public.notifications (user_id, created_at desc);
 
--- ---------- ASISTENT AI ----------
-create table public.ai_conversations (
-  id           uuid primary key default gen_random_uuid(),
-  user_id      uuid not null references auth.users(id) on delete cascade,
-  household_id uuid not null references public.households(id) on delete cascade,
-  title        text not null default 'Conversație nouă',
-  created_at   timestamptz not null default now()
-);
-
-create table public.ai_messages (
-  id              uuid primary key default gen_random_uuid(),
-  conversation_id uuid not null references public.ai_conversations(id) on delete cascade,
-  role            text not null check (role in ('user', 'assistant')),
-  content         text not null,
-  created_at      timestamptz not null default now()
-);
-create index on public.ai_messages (conversation_id, created_at);
-
 -- =====================================================================
 -- FUNCȚII AJUTĂTOARE
 -- =====================================================================
@@ -320,8 +302,6 @@ alter table public.bills             enable row level security;
 alter table public.documents         enable row level security;
 alter table public.events            enable row level security;
 alter table public.notifications     enable row level security;
-alter table public.ai_conversations  enable row level security;
-alter table public.ai_messages       enable row level security;
 
 -- profiles
 create policy "profil: propriu sau din aceeași gospodărie" on public.profiles
@@ -373,16 +353,6 @@ create policy "împărțire: membrii gospodăriei" on public.expense_shares
 -- notificări (personale)
 create policy "notificări: proprii" on public.notifications
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
-
--- AI (conversațiile sunt private, ale utilizatorului)
-create policy "AI: conversații proprii" on public.ai_conversations
-  for all using (user_id = auth.uid() and public.is_member(household_id))
-  with check (user_id = auth.uid() and public.is_member(household_id));
-create policy "AI: mesaje proprii" on public.ai_messages
-  for all using (exists (select 1 from public.ai_conversations c
-                         where c.id = conversation_id and c.user_id = auth.uid()))
-  with check (exists (select 1 from public.ai_conversations c
-                      where c.id = conversation_id and c.user_id = auth.uid()));
 
 -- =====================================================================
 -- STOCARE FIȘIERE (documente): cale = <household_id>/<nume_fișier>
