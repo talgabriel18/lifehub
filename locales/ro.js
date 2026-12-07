@@ -29,7 +29,10 @@ export default {
     "modifica": "Modifică",
     "cauta": "Caută…",
     "astazi": "Astăzi",
-    "ieri": "Ieri"
+    "ieri": "Ieri",
+    "ascunde": "Ascunde sumele",
+    "arata": "Arată sumele",
+    "alaltaieri": "Alaltăieri"
   },
   "auth": {
     "intrare": "Intră în cont",
@@ -67,7 +70,14 @@ export default {
     "folosit": "Ai folosit {p}% din venituri",
     "fara_venit": "Adaugă un venit ca să vezi cât îți rămâne.",
     "buget_zi": "Mai ai {suma} din bugete, adică {zi} pe zi",
-    "pe_zi": "pe zi"
+    "pe_zi": "pe zi",
+    "observatii": "Observații",
+    "obiective": "Obiective",
+    "salut_dim": "Bună dimineața, {nume}",
+    "salut_zi": "Bună ziua, {nume}",
+    "salut_seara": "Bună seara, {nume}",
+    "salut_noapte": "Noapte bună, {nume}",
+    "zile": "Zilele lunii"
   },
   "exp": {
     "descriere": "Descriere",
@@ -91,7 +101,9 @@ export default {
     "trimestrial": "Trimestrial",
     "anual": "Anual",
     "ajutor": "Când marchezi o scadență ca plătită, suma se înregistrează automat la cheltuieli.",
-    "nou": "Scadență nouă"
+    "nou": "Scadență nouă",
+    "angajamente": "Angajamente recurente",
+    "pe_luna_an": "{x} pe lună · {y} pe an"
   },
   "members": {
     "titlu": "Membri",
@@ -188,7 +200,8 @@ export default {
     "memento_titlu": "Titlu (opțional)",
     "memento_adauga": "Adaugă memento",
     "ziua_n": "în fiecare lună, ziua {zi}",
-    "fara_memento": "Niciun memento."
+    "fara_memento": "Niciun memento.",
+    "evolutie": "Evoluția facturii"
   },
   "rap": {
     "luna": "Lună",
@@ -259,7 +272,15 @@ export default {
     "sterge_conf": "Ștergi gospodăria „{nume}” și toate datele ei (cheltuieli, utilități, acte)? Nu se poate anula.",
     "paraseste": "Părăsește gospodăria",
     "paraseste_conf": "Părăsești gospodăria „{nume}”?",
-    "zona_risc": "Zonă sensibilă"
+    "zona_risc": "Zonă sensibilă",
+    "accent": "Culoare de accent",
+    "ac_menta": "Mentă",
+    "ac_indigo": "Indigo",
+    "ac_auriu": "Auriu",
+    "ac_roz": "Roz",
+    "ac_ocean": "Ocean",
+    "exporta": "Exportă datele",
+    "iesire_toate": "Ieși de pe toate dispozitivele"
   },
   "alerte": {
     "titlu": "Notificări",
@@ -287,7 +308,8 @@ export default {
     "titlu": "Bugete lunare",
     "ajutor": "Stabilește o limită pe categorie. Te avertizez când te apropii de ea. Poți redenumi sau șterge categoriile.",
     "limita": "Limită lunară (lei)",
-    "cheltuit": "cheltuit", "limita_ph": "Fără limită",
+    "cheltuit": "cheltuit",
+    "limita_ph": "Fără limită",
     "categorii_venit": "Categorii de venituri",
     "categorie_noua": "Adaugă o categorie",
     "tip_chelt": "Cheltuieli",
@@ -362,12 +384,123 @@ export default {
     "calendar": "Calendar",
     "documente": "Acte și documente",
     "bugete": "Bugete și categorii",
-    "rapoarte": "Rapoarte"
+    "rapoarte": "Rapoarte",
+    "obiective": "Obiective de economii",
+    "recurente": "Tranzacții recurente",
+    "import": "Import din CSV"
   },
   "rapid": {
     "titlu": "Adăugare rapidă",
     "placeholder": "Ex.: cafea 15  ·  +salariu 4500",
     "ajutor": "Scrie ce ai cumpărat și suma; aleg eu categoria. Cu + în față, e venit.",
     "adauga": "Adaugă"
+  },
+  "obs": {
+    "top": "Cea mai mare categorie luna aceasta: {cat} ({suma})",
+    "creste": "Cheltuielile la {cat} au crescut cu {p}% față de luna trecută",
+    "scade": "Ai redus cheltuielile la {cat} cu {p}% față de luna trecută",
+    "mare": "Cea mai mare cheltuială: {desc}, {suma}",
+    "fara_zile": "{n} fără cheltuieli luna aceasta",
+    "economii": "Economisești {p}% din venituri luna aceasta"
+  },
+  "gol": {
+    "cheltuieli": {
+      "t": "Nicio cheltuială luna aceasta",
+      "d": "Adaugă prima cheltuială și îți arăt pe ce se duc banii.",
+      "b": "Adaugă cheltuială"
+    },
+    "venituri": {
+      "t": "Niciun venit luna aceasta",
+      "d": "Adaugă salariul sau alte încasări ca să vezi cât îți rămâne.",
+      "b": "Adaugă venit"
+    },
+    "scadente": {
+      "t": "Nicio scadență",
+      "d": "Adaugă facturile și ratele ca să nu mai uiți de ele.",
+      "b": "Adaugă scadență"
+    },
+    "documente": {
+      "t": "Niciun document încă",
+      "d": "Păstrează aici actele, garanțiile și contractele, cu avertizare înainte de expirare.",
+      "b": "Încarcă un document"
+    },
+    "utilitati": {
+      "t": "Nicio utilitate încă",
+      "d": "Adaugă apa, curentul, gazele sau internetul și urmărește consumul lună de lună.",
+      "b": "Adaugă o utilitate"
+    },
+    "obiective": {
+      "t": "Niciun obiectiv încă",
+      "d": "Pune deoparte pentru o vacanță, o mașină sau un fond de siguranță și urmărește progresul.",
+      "b": "Creează un obiectiv"
+    },
+    "recurente": {
+      "t": "Nicio tranzacție recurentă",
+      "d": "Adaugă salariul, chiria sau abonamentele și le înregistrez eu în fiecare lună.",
+      "b": "Adaugă o tranzacție recurentă"
+    }
+  },
+  "toast": {
+    "salvat": "Salvat",
+    "sters": "Șters",
+    "anuleaza": "Anulează",
+    "platit": "Marcată ca plătită"
+  },
+  "ob": {
+    "titlu": "Obiective de economii",
+    "nou": "Obiectiv nou",
+    "editeaza": "Modifică obiectivul",
+    "nume": "Numele obiectivului",
+    "tinta": "Suma țintă (lei)",
+    "termen": "Termen (opțional)",
+    "emoji": "Pictogramă",
+    "adauga_bani": "Adaugă bani",
+    "retrage": "Retrage",
+    "suma": "Suma (lei)",
+    "strans": "{a} din {b}",
+    "mai_ai": "Mai ai de strâns {suma}",
+    "pe_luna": "≈ {suma} pe lună până la {data}",
+    "atins": "Obiectiv atins 🎉",
+    "salveaza": "Salvează obiectivul",
+    "eroare_tinta": "Suma țintă trebuie să fie mai mare decât 0.",
+    "confirma_sterge": "Ștergi obiectivul?"
+  },
+  "eroare": {
+    "titlu": "Ceva nu a mers bine",
+    "text": "Aplicația a întâmpinat o problemă. Datele tale sunt în siguranță.",
+    "buton": "Reîncarcă"
+  },
+  "nf": {
+    "titlu": "Pagina nu există",
+    "buton": "Înapoi acasă"
+  },
+  "rec": {
+    "titlu": "Tranzacții recurente",
+    "ajutor": "Salariul, chiria sau abonamentele care se repetă: le adaug eu automat în fiecare lună, în ziua aleasă.",
+    "nou": "Tranzacție recurentă nouă",
+    "editeaza": "Modifică tranzacția recurentă",
+    "tip_chelt": "Cheltuială",
+    "tip_venit": "Venit",
+    "ziua": "Ziua lunii (1–28)",
+    "activ": "Activă",
+    "oprita": "Oprită",
+    "pe_luna": "în fiecare lună, ziua {zi}",
+    "adaugate": "Am adăugat {n} din tranzacțiile recurente",
+    "sumar": "Pe lună, din cele active",
+    "sumar_val": "Venituri {v} · cheltuieli {c}"
+  },
+  "imp": {
+    "titlu": "Import din extras bancar (CSV)",
+    "ajutor": "Exportă extrasul din aplicația băncii ca fișier CSV și alege-l aici. Fișierul se citește în telefon și nu se trimite nicăieri înainte să confirmi.",
+    "fisier": "Alege fișierul CSV",
+    "inverseaza": "Inversează semnul (dacă cheltuielile apar cu +)",
+    "gasite": "{n} rânduri găsite",
+    "noi": "{n} noi",
+    "duplicate": "{n} deja existente, sărite",
+    "importa": "Importă {n} înregistrări",
+    "nimic": "Nu am găsit rânduri valabile. Verifică dacă fișierul are coloane pentru dată, descriere și sumă.",
+    "gata": "Am importat {n} înregistrări",
+    "fara_desc": "Fără descriere",
+    "previzualizare": "Previzualizare"
   }
 };
