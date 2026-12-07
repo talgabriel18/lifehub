@@ -7,7 +7,7 @@ export const metadata = {
   appleWebApp: { capable: true, title: 'LifeHub365', statusBarStyle: 'black-translucent' },
 };
 export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#070B14' };
-const temaInit = "try{document.documentElement.dataset.tema=localStorage.getItem('tema')||'dark'}catch(e){}";
+const temaInit = "try{var d=document.documentElement;d.dataset.tema=localStorage.getItem('tema')||'dark';var a=localStorage.getItem('accent');if(a&&a!=='menta')d.dataset.accent=a}catch(e){}";
 export default function RootLayout({ children }) {
   return (
     <html lang="ro" data-tema="dark" suppressHydrationWarning>
