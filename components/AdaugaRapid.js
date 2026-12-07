@@ -4,18 +4,8 @@ import { supabase } from '@/lib/supabase';
 import { t, errMsg } from '@/lib/t';
 import { formatLei, azi } from '@/lib/format';
 import { iconCat, culoareCat } from '@/lib/ui';
+import { REGULI } from '@/lib/categorii';
 
-const REGULI = [
-  ['Alimente', /(cafea|mega|kaufland|lidl|carrefour|profi|penny|auchan|piata|piață|paine|pâine|mancare|mâncare|restaurant|pranz|prânz|cina|cină|pizza|glovo|tazz|supermarket|burger|kfc|mic dejun|patiserie|dulciuri)/i],
-  ['Transport', /(benzina|benzină|motorina|motorină|uber|bolt|taxi|metrou|autobuz|bilet tren|parcare|rca|itp|vigneta|vinietă|combustibil|cfr)/i],
-  ['Locuință', /(chirie|intretinere|întreținere|rata|rată|asociatie|asociație|mobila|mobilă)/i],
-  ['Utilități', /(curent|gaze|apa |apă|internet|telefon|digi|enel|engie|vodafone|orange|telekom|factura|factură|salubritate)/i],
-  ['Sănătate', /(farmacie|doctor|medic|dentist|analize|medicamente|spital|clinica|clinică)/i],
-  ['Abonamente', /(netflix|spotify|hbo|youtube|abonament|disney|apple|icloud)/i],
-  ['Distracție', /(cinema|film|concert|bar |club|teatru|joc|excursie|vacanta|vacanță|cadou)/i],
-  ['Haine', /(haine|zara|pantofi|adidasi|adidași|geaca|geacă|rochie|incaltaminte|încălțăminte)/i],
-  ['Educație', /(curs|cursuri|scoala|școala|carte|carti|cărți|meditatii|meditații|taxa scolara)/i],
-];
 
 function analiza(text) {
   const nums = [...text.matchAll(/\d+(?:[.,]\d{1,2})?/g)];

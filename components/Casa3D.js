@@ -8,8 +8,19 @@ export default function Casa3D({ valori }) {
   const ref = useRef(null);
   const [ok, setOk] = useState(true);
   const cheie = JSON.stringify(valori);
+  const [aFostVizibil, setAFostVizibil] = useState(false);
+  const vis = useRef(false);
 
   useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') { vis.current = true; setAFostVizibil(true); return undefined; }
+    const io = new IntersectionObserver(([en]) => { vis.current = en.isIntersecting; if (en.isIntersecting) setAFostVizibil(true); }, { rootMargin: '120px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!aFostVizibil) return undefined;
     let oprit = false, curata = () => {};
     (async () => {
       try {
@@ -55,6 +66,7 @@ export default function Casa3D({ valori }) {
         const t0 = performance.now();
         const bucla = (ts) => {
           rid = requestAnimationFrame(bucla);
+          if (!vis.current) return;
           const s = (ts - t0) / 1000;
           if (!trage) rot += 0.004;
           grup.rotation.y = rot;
@@ -71,7 +83,7 @@ export default function Casa3D({ valori }) {
       } catch (e) { setOk(false); }
     })();
     return () => { oprit = true; curata(); };
-  }, [cheie]);
+  }, [cheie, aFostVizibil]);
 
   if (!ok) return null;
   return (

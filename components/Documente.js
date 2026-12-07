@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { t, errMsg } from '@/lib/t';
 import { formatData, zile, zileTxt } from '@/lib/format';
 import Foaie from './Foaie';
+import Gol from './Stari';
 
 const CATEGORII = ['identitate', 'locuinta', 'auto', 'sanatate', 'asigurari', 'garantii', 'contracte', 'facturi', 'altele'];
 const MAX = 15 * 1024 * 1024;
@@ -99,7 +100,7 @@ export default function Documente({ hh, user, documents, reload, setErr, start }
               <button className="ghost mini" onClick={() => sterge(d)}>{t('common.sterge')}</button>
             </div>
           </div>);
-      }) : <p className="muted">{t('doc.gol')}</p>}
+      }) : <Gol ic="📄" titlu={t('gol.documente.t')} text={t('gol.documente.d')} buton={t('gol.documente.b')} onClick={() => setArata(true)} />}
     </>
   );
 }

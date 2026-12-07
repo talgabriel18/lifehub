@@ -86,6 +86,7 @@ function Securitate({ user, setErr }) {
         <button>{t('cont.schimba_parola')}</button>
       </form>
       <DoiFA setErr={setErr} />
+      <button className="ghost" onClick={() => supabase.auth.signOut({ scope: 'global' })}>{t('cont.iesire_toate')}</button>
     </>
   );
 }
@@ -207,17 +208,29 @@ function Gospodarii({ hhs, hh, schimba, reloadHhs, setErr }) {
   );
 }
 
+const ACCENTE = { menta: ['#34E0B5', '#18A9E0'], indigo: ['#9B8CFF', '#4F8DF7'], auriu: ['#F5C86B', '#F59E4B'], roz: ['#FF86A8', '#C77DFF'], ocean: ['#5BC8FF', '#3B82F6'] };
+
 function Tema() {
   const [v, setV] = useState('dark');
-  useEffect(() => { setV(localStorage.getItem('tema') || 'dark'); }, []);
+  const [ac, setAc] = useState('menta');
+  useEffect(() => { setV(localStorage.getItem('tema') || 'dark'); setAc(localStorage.getItem('accent') || 'menta'); }, []);
   function alege(x) { setV(x); localStorage.setItem('tema', x); document.documentElement.dataset.tema = x; }
+  function accent(k) {
+    setAc(k); localStorage.setItem('accent', k);
+    if (k === 'menta') document.documentElement.removeAttribute('data-accent'); else document.documentElement.dataset.accent = k;
+  }
   return (
-    <div className="chips">{[['dark', 'tema_intunecat'], ['light', 'tema_luminos'], ['auto', 'tema_auto']].map(([k, l]) => (
-      <button key={k} className={v === k ? 'on' : ''} onClick={() => alege(k)}>{t('cont.' + l)}</button>))}</div>
+    <>
+      <div className="chips">{[['dark', 'tema_intunecat'], ['light', 'tema_luminos'], ['auto', 'tema_auto']].map(([k, l]) => (
+        <button key={k} className={v === k ? 'on' : ''} onClick={() => alege(k)}>{t('cont.' + l)}</button>))}</div>
+      <label>{t('cont.accent')}</label>
+      <div className="swatches">{Object.entries(ACCENTE).map(([k, [x, y]]) => (
+        <button key={k} className={`sw${ac === k ? ' on' : ''}`} style={{ background: `linear-gradient(135deg,${x},${y})` }} onClick={() => accent(k)} aria-label={t('cont.ac_' + k)} />))}</div>
+    </>
   );
 }
 
-export default function Cont({ user, profil, hhs, hh, schimba, reloadHhs, reloadProfil, reload, setErr, deschidePagina, children }) {
+export default function Cont({ user, profil, hhs, hh, schimba, reloadHhs, reloadProfil, reload, setErr, deschidePagina, exporta, children }) {
   const [fo, setFo] = useState(null);
   const nume = (profil.full_name || '').trim() || user.email;
   const initiale = nume.split(' ').map((x) => x[0]).slice(0, 2).join('').toUpperCase();
@@ -233,7 +246,7 @@ export default function Cont({ user, profil, hhs, hh, schimba, reloadHhs, reload
         <div><b>{nume}</b><small>{user.email}</small></div>
       </section>
       <h2>{t('cont.grup_plan')}</h2>
-      <div className="card meniu">{[['🗓️', 'calendar'], ['📄', 'documente'], ['🎯', 'bugete'], ['📊', 'rapoarte']].map(([ic, k]) => rand(ic, t('pag.' + k), () => deschidePagina(k)))}</div>
+      <div className="card meniu">{[['🗓️', 'calendar'], ['🏁', 'obiective'], ['🔁', 'recurente'], ['📄', 'documente'], ['🎯', 'bugete'], ['📊', 'rapoarte'], ['📥', 'import']].map(([ic, k]) => rand(ic, t('pag.' + k), () => deschidePagina(k)))}</div>
       <h2>{t('cont.grup_cont')}</h2>
       <div className="card meniu">
         {rand('👤', t('cont.profil'), () => setFo('profil'))}
@@ -241,6 +254,7 @@ export default function Cont({ user, profil, hhs, hh, schimba, reloadHhs, reload
         {rand('👥', t('cont.membri'), () => setFo('membri'))}
         {rand('🔒', t('cont.securitate'), () => setFo('sec'))}
         {rand('🎨', t('cont.tema'), () => setFo('tema'))}
+        {rand('💾', t('cont.exporta'), exporta)}
         {rand('📜', t('cont.termeni'), () => setFo('termeni'))}
       </div>
       <button className="ghost wide" onClick={() => supabase.auth.signOut()}>{t('common.iesire')}</button>

@@ -1,8 +1,8 @@
 'use client';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase, configurat } from '@/lib/supabase';
 import { t, errMsg } from '@/lib/t';
-import { formatLei, azi } from '@/lib/format';
+import { formatLei, azi, num } from '@/lib/format';
 import { calculeazaAlerte } from '@/lib/alerte';
 import Auth from './Auth';
 import Acasa from './Acasa';
@@ -13,11 +13,15 @@ import Rapoarte from './Rapoarte';
 import Utilitati from './Utilitati';
 import Calendar from './Calendar';
 import Documente from './Documente';
+import Obiective from './Obiective';
+import Recurente from './Recurente';
+import ImportCsv from './ImportCsv';
 import Cont, { PoartaMfa } from './Cont';
 import Notificari from './Notificari';
 import Onboarding from './Onboarding';
 import Foaie from './Foaie';
 import AdaugaRapid from './AdaugaRapid';
+import { Schelet } from './Stari';
 
 const TABS = ['acasa', 'bani', 'plus', 'utilitati', 'mai'];
 const SUBS = ['cheltuieli', 'venituri', 'scadente'];
@@ -25,18 +29,19 @@ const ICONE = {
   acasa: 'M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z',
   bani: 'M3 7h15a3 3 0 013 3v8a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l11-4v4M16 14h2',
   utilitati: 'M13 2L4 14h7l-1 8 9-12h-7z',
-  calendar: 'M5 4h14a1 1 0 011 1v15a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zM4 9h16M8 2v4M16 2v4',
-  documente: 'M6 2h8l5 5v13a1 1 0 01-1 1H6a1 1 0 01-1-1V3a1 1 0 011-1zM14 2v5h5M8 13h8M8 17h5',
   mai: 'M5 12h.01M12 12h.01M19 12h.01',
 };
-const num = (v) => { const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; };
+const OCHI = 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z';
+const OCHI_INCHIS = 'M3 3l18 18M10.6 6.1A9.6 9.6 0 0112 6c6 0 10 6 10 6a17 17 0 01-3.2 3.8M6.5 6.6C3.8 8.4 2 12 2 12s4 7 10 7c1.5 0 2.9-.4 4.1-1M9.9 9.9a3 3 0 004.2 4.2';
+const Splash = () => <div className="splash"><span className="logo">L</span></div>;
 
 export default function App() {
   const [session, setSession] = useState(undefined);
   const [aal, setAal] = useState(null);
   useEffect(() => {
-    const th = localStorage.getItem('tema');
-    document.documentElement.dataset.tema = th || 'dark';
+    document.documentElement.dataset.tema = localStorage.getItem('tema') || 'dark';
+    const ac = localStorage.getItem('accent');
+    if (ac && ac !== 'menta') document.documentElement.dataset.accent = ac;
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => data.subscription.unsubscribe();
@@ -48,9 +53,9 @@ export default function App() {
       setAal(data && data.nextLevel === 'aal2' && data.currentLevel !== 'aal2' ? 'mfa' : 'ok'));
   }, [uid]);
   if (!configurat) return <p className="center">Aplicația nu este configurată: lipsesc cheile Supabase.</p>;
-  if (session === undefined) return <p className="center">{t('common.se_incarca')}</p>;
+  if (session === undefined) return <Splash />;
   if (!session) return <Auth />;
-  if (aal === null) return <p className="center">{t('common.se_incarca')}</p>;
+  if (aal === null) return <Splash />;
   if (aal === 'mfa') return <PoartaMfa gata={() => setAal('ok')} />;
   return <Main user={session.user} />;
 }
@@ -73,6 +78,9 @@ function Main({ user }) {
   const [budgets, setBudgets] = useState([]);
   const [events, setEvents] = useState([]);
   const [documents, setDocuments] = useState([]);
+  const [goals, setGoals] = useState([]);
+  const [recurring, setRecurring] = useState([]);
+  const rulat = useRef('');
   const [sel, setSel] = useState(null);
   const [err, setErr] = useState('');
   const [incarcat, setIncarcat] = useState(false);
@@ -81,6 +89,10 @@ function Main({ user }) {
   const [pagina, setPagina] = useState(null);
   const [plus, setPlus] = useState(false);
   const [rapid, setRapid] = useState(null);
+  const [ascuns, setAscuns] = useState(false);
+  const [toast, setToast] = useState(null);
+  const ultima = useRef(0);
+  const timer = useRef(null);
 
   const load = useCallback(async (hid) => {
     const q = (tabel, ord, asc = true, lim) => {
@@ -88,20 +100,22 @@ function Main({ user }) {
       if (ord) r = r.order(ord, { ascending: asc });
       return lim ? r.limit(lim) : r;
     };
-    const [c, e, inc, b, m, bl, ut, rd, rm, bg, ev, dc] = await Promise.all([
+    const [c, e, inc, b, m, bl, ut, rd, rm, bg, ev, dc, gl, rc] = await Promise.all([
+
       q('categories', 'name'), q('expenses', 'expense_date', false, 1000), q('incomes', 'income_date', false, 1000), q('bills', 'due_date'),
       supabase.from('household_members').select('user_id,role').eq('household_id', hid),
       supabase.rpc('household_balances', { hid }),
       q('utilities', 'created_at'), q('utility_readings', 'period', false), q('reminders', 'day_of_month'),
-      q('budgets'), q('events', 'starts_at'), q('documents', 'created_at', false),
+      q('budgets'), q('events', 'starts_at'), q('documents', 'created_at', false), q('goals', 'created_at'), q('recurring', 'created_at'),
     ]);
     const ids = (m.data || []).map((x) => x.user_id);
     const p = await supabase.from('profiles').select('id,full_name').in('id', ids);
     const nume = Object.fromEntries((p.data || []).map((x) => [x.id, x.full_name]));
     setCats(c.data || []); setExpenses(e.data || []); setIncomes(inc.data || []); setBills(b.data || []); setBal(bl.data || []);
     setUtilities(ut.data || []); setReadings(rd.data || []); setReminders(rm.data || []);
-    setBudgets(bg.data || []); setEvents(ev.data || []); setDocuments(dc.data || []);
+    setBudgets(bg.data || []); setEvents(ev.data || []); setDocuments(dc.data || []); setGoals(gl.data || []); setRecurring(rc.data || []);
     setMembers((m.data || []).map((x) => ({ ...x, name: nume[x.user_id] || '—' })));
+    ultima.current = Date.now();
     setIncarcat(true);
   }, []);
 
@@ -128,11 +142,48 @@ function Main({ user }) {
       setHh(ids.includes(saved) ? saved : ids[0] || null);
       loadHhs(); loadProfil();
     })();
+    setAscuns(localStorage.getItem('ascuns') === '1');
   }, [user.id, loadHhs, loadProfil]);
 
   useEffect(() => { if (hh) load(hh); }, [hh, load]);
+  // când te întorci în aplicație, reîncarcă datele (ex. dacă un membru a adăugat ceva)
+  useEffect(() => {
+    const f = () => { if (document.visibilityState === 'visible' && hh && Date.now() - ultima.current > 30000) load(hh); };
+    document.addEventListener('visibilitychange', f);
+    return () => document.removeEventListener('visibilitychange', f);
+  }, [hh, load]);
+
   const reload = () => load(hh);
   const schimba = (id) => { localStorage.setItem('hh', id); setSel(null); setIncarcat(false); setOnbGata(false); setHh(id); };
+  const comuta = () => { const v = !ascuns; setAscuns(v); localStorage.setItem('ascuns', v ? '1' : '0'); };
+  function anunta(text, undo) {
+    clearTimeout(timer.current);
+    setToast({ text, undo });
+    timer.current = setTimeout(() => setToast(null), 5000);
+  }
+
+  // adaugă automat tranzacțiile recurente ale lunii (o singură dată pe lună, chiar dacă deschid mai mulți membri)
+  useEffect(() => {
+    if (!incarcat || !hh || rulat.current === hh) return;
+    rulat.current = hh;
+    (async () => {
+      const azi_ = azi();
+      const luna1 = azi_.slice(0, 8) + '01';
+      const ziua = Number(azi_.slice(8, 10));
+      let creat = 0;
+      for (const r of recurring.filter((x) => x.active && x.day_of_month <= ziua && (!x.last_run || x.last_run < luna1))) {
+        const { data } = await supabase.from('recurring').update({ last_run: azi_ }).eq('id', r.id).or(`last_run.is.null,last_run.lt.${luna1}`).select('id');
+        if (!data || !data.length) continue;
+        const dt = `${azi_.slice(0, 8)}${String(r.day_of_month).padStart(2, '0')}`;
+        const base = { household_id: hh, category_id: r.category_id, description: r.description, amount: r.amount, created_by: user.id };
+        const res = r.kind === 'income'
+          ? await supabase.from('incomes').insert({ ...base, income_date: dt })
+          : await supabase.from('expenses').insert({ ...base, expense_date: dt, paid_by: r.paid_by || user.id });
+        if (!res.error) creat += 1;
+      }
+      if (creat) { await load(hh); anunta(t('rec.adaugate', { n: creat })); }
+    })();
+  }, [incarcat, hh, recurring]);
 
   const toate = [...expenses, ...readings.map((r) => ({
     id: 'r' + r.id, expense_date: r.period, amount: r.amount, label: utilities.find((u) => u.id === r.utility_id)?.name,
@@ -160,25 +211,42 @@ function Main({ user }) {
     return () => clearTimeout(id);
   }, [rapid]);
 
-  const p = { hh, user, members, cats, expenses, bills, bal, utilities, readings, reminders, reload, setErr };
+  const numeGosp = hhs.find((h) => h.id === hh)?.name;
+  function exporta() {
+    const date = {
+      generat: new Date().toISOString(), aplicatie: 'LifeHub365', gospodarie: numeGosp, categorii: cats, cheltuieli: expenses, venituri: incomes,
+      scadente: bills, utilitati: utilities, citiri_utilitati: readings, mementouri: reminders, bugete: budgets, obiective: goals, recurente: recurring,
+      evenimente: events, documente: documents.map(({ file_path, ...r }) => r),
+    };
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(date, null, 2)], { type: 'application/json' }));
+    a.download = `lifehub365-export-${azi()}.json`;
+    a.click();
+  }
+
+  const p = { hh, user, members, cats, expenses, bills, bal, utilities, readings, reminders, reload, setErr, anunta };
   const eProprietar = hhs.find((h) => h.id === hh)?.role === 'owner';
   const arataOnb = incarcat && !onbGata && hh && !localStorage.getItem('onb-' + hh)
     && !utilities.length && !expenses.length && !incomes.length && !readings.length;
   const numeMic = (profil.first_name || profil.full_name || '').split(' ')[0];
-
-  const numeGosp = hhs.find((h) => h.id === hh)?.name;
   const rt = rapid?.tip;
   const paginaJsx = pagina === 'calendar'
     ? <Calendar hh={hh} user={user} events={events} bills={bills} documents={documents} reminders={reminders} utilities={utilities} reload={reload} setErr={setErr} start={rt === 'eveniment'} />
     : pagina === 'documente' ? <Documente hh={hh} user={user} documents={documents} reload={reload} setErr={setErr} start={rt === 'document'} />
     : pagina === 'bugete' ? <Bugete hh={hh} cats={cats} expenses={expenses} budgets={budgets} reload={reload} setErr={setErr} />
+    : pagina === 'obiective' ? <Obiective hh={hh} user={user} goals={goals} reload={reload} setErr={setErr} anunta={anunta} />
+    : pagina === 'recurente' ? <Recurente hh={hh} user={user} members={members} cats={cats} recurring={recurring} reload={reload} setErr={setErr} anunta={anunta} />
+    : pagina === 'import' ? <ImportCsv hh={hh} user={user} cats={cats} expenses={expenses} incomes={incomes} reload={reload} setErr={setErr} anunta={anunta} />
     : <Rapoarte expenses={expenses} incomes={incomes} readings={readings} utilities={utilities} cats={cats} />;
 
   return (
-    <div className="shell">
+    <div className={`shell${ascuns ? ' privat' : ''}`}>
       <header className="top">
         <div className="brand"><span className="logo">L</span><div className="tit"><h1>{t('app.nume')}</h1>{numeGosp && <small>{numeGosp}</small>}</div></div>
         <div className="hbtns">
+          <button className="ib" onClick={comuta} aria-label={ascuns ? t('common.arata') : t('common.ascunde')}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={ascuns ? OCHI_INCHIS : OCHI} /></svg>
+          </button>
           <button className="ib" onClick={() => setNotif(true)} aria-label={t('alerte.titlu')}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0" /></svg>
             {alerte.length > 0 && <span className="badge">{alerte.length > 9 ? '9+' : alerte.length}</span>}
@@ -187,10 +255,10 @@ function Main({ user }) {
       </header>
       {err && <p className="err" onClick={() => setErr('')}>{err}</p>}
       <main key={tab + (pagina || '')}>
-        {!hh ? <p className="muted">{t('common.se_incarca')}</p>
+        {!hh || !incarcat ? <Schelet />
           : tab === 'acasa' ? (
             <Acasa expenses={toate} expenseRaw={expenses} incomes={incomes} bills={bills} members={members} cats={cats} budgets={budgets}
-              utilities={utilities} readings={readings} user={user} alerte={alerte.slice(0, 3)} toateAlertele={alerte.length}
+              utilities={utilities} readings={readings} goals={goals} user={user} alerte={alerte.slice(0, 3)} toateAlertele={alerte.length}
               deschide={deschide} faGata={faGata}
               slot={<AdaugaRapid hh={hh} user={user} cats={cats} reload={reload} setErr={setErr} />} />)
           : tab === 'bani' ? (<>
@@ -207,7 +275,7 @@ function Main({ user }) {
             </>)
           : (
             <Cont user={user} profil={profil} hhs={hhs} hh={hh} schimba={schimba} reloadHhs={loadHhs}
-              reloadProfil={loadProfil} reload={reload} setErr={setErr} deschidePagina={setPagina}>
+              reloadProfil={loadProfil} reload={reload} setErr={setErr} deschidePagina={setPagina} exporta={exporta}>
               <Members {...p} />
             </Cont>)}
       </main>
@@ -220,6 +288,11 @@ function Main({ user }) {
               <span>{t('nav.' + k)}</span>
             </button>)))}
       </nav>
+      {toast && (
+        <div className="toast" role="status">
+          <span>{toast.text}</span>
+          {toast.undo && <button onClick={async () => { const u = toast.undo; setToast(null); await u(); }}>{t('toast.anuleaza')}</button>}
+        </div>)}
       <Foaie deschis={plus} titlu={t('plus.titlu')} inchide={() => setPlus(false)}>
         <AdaugaRapid hh={hh} user={user} cats={cats} reload={reload} setErr={setErr} gata={() => setPlus(false)} />
         <div className="grila">
@@ -228,7 +301,7 @@ function Main({ user }) {
         </div>
       </Foaie>
       {notif && <Notificari lista={alerte} inchide={() => setNotif(false)} deschide={deschide} faGata={faGata} />}
-      {arataOnb && <Onboarding hh={hh} user={user} nume={numeMic} hhNume={hhs.find((h) => h.id === hh)?.name} proprietar={eProprietar} reload={reload} gata={() => setOnbGata(true)} />}
+      {arataOnb && <Onboarding hh={hh} user={user} nume={numeMic} hhNume={numeGosp} proprietar={eProprietar} reload={reload} gata={() => setOnbGata(true)} />}
     </div>
   );
 }

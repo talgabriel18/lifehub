@@ -86,7 +86,7 @@ export default function Rapoarte({ expenses, incomes, readings, utilities, cats 
         <h2>{t('rap.pe_luni')}</h2>
         <div className="card chart">
           {luni.map((x) => (
-            <div key={x.k} className="bar"><i style={{ height: `${Math.max((x.v / maxL) * 100, 3)}%` }} /><span>{luna(x.k, 'short')}</span></div>))}
+            <div key={x.k} className="bar"><small className="bv">{x.v > 0 && count <= 6 ? Math.round(x.v).toLocaleString('ro-RO') : ''}</small><i style={{ height: `${Math.max((x.v / maxL) * 100, 3)}%` }} /><span>{luna(x.k, 'short')}</span></div>))}
         </div>
       </>)}
 

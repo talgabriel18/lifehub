@@ -2,8 +2,9 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { t, errMsg } from '@/lib/t';
-import { formatLei, azi } from '@/lib/format';
+import { formatLei, azi, num, lunaNume } from '@/lib/format';
 import Foaie from './Foaie';
+import Gol from './Stari';
 
 const TIPURI = {
   apa: { icon: '💧', unit: 'm³' },
@@ -15,7 +16,6 @@ const TIPURI = {
   salubritate: { icon: '♻️' },
   altele: { icon: '🧾' },
 };
-const num = (v) => { const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 const total = (c, p, f, v) => Math.round((num(c) * num(p) + num(f)) * (1 + num(v) / 100) * 100) / 100;
 const luna = (d) => new Intl.DateTimeFormat('ro-RO', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(d.slice(0, 7) + '-01T00:00:00Z'));
 
@@ -49,7 +49,7 @@ export default function Utilitati({ hh, user, utilities, readings, reminders, re
             <span className="info"><b>{x.name}</b><small>{ult ? luna(ult.period) : t('util.fara_citiri')}</small></span>
             <span className="sum">{ult ? formatLei(ult.amount) : ''}</span>
           </button>);
-      }) : <p className="muted">{t('util.gol')}</p>}
+      }) : <Gol ic="⚡" titlu={t('gol.utilitati.t')} text={t('gol.utilitati.d')} buton={t('gol.utilitati.b')} onClick={() => setNou(true)} />}
     </>
   );
 }
@@ -162,6 +162,18 @@ function Detaliu({ u, hh, readings, reminders, reload, setErr, inapoi }) {
           <b>{mediu != null ? `${mediu.toLocaleString('ro-RO', { maximumFractionDigits: 1 })} ${u.unit}` : '—'}</b></div>}
       </div>
 
+      {readings.length > 1 && (<>
+        <h2>{t('util.evolutie')}</h2>
+        <div className="card chart">{readings.slice(0, 6).reverse().map((x) => {
+          const mx = Math.max(...readings.slice(0, 6).map((r) => Number(r.amount)), 1);
+          return (
+            <div key={x.id} className="bar">
+              <small className="bv">{Math.round(x.amount).toLocaleString('ro-RO')}</small>
+              <i style={{ height: `${Math.max((Number(x.amount) / mx) * 100, 4)}%` }} />
+              <span>{lunaNume(x.period.slice(0, 7), 'short')}</span>
+            </div>);
+        })}</div>
+      </>)}
       <div className="actrow">
         <button onClick={() => setFo('citire')}>{t('util.citire')}</button>
         <button className="ghost" onClick={() => setFo('pret')}>{t('util.actualizeaza_pret')}</button>

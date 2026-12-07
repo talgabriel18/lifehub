@@ -2,13 +2,15 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { t, errMsg } from '@/lib/t';
-import { formatLei, azi, lunaNume } from '@/lib/format';
+import { formatLei, azi, lunaNume, num } from '@/lib/format';
 import { iconCat, culoareCat, etichetaZi } from '@/lib/ui';
+
+const zi = (n) => { const d = new Date(azi() + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
 import Foaie from './Foaie';
+import Gol from './Stari';
 
-const num = (v) => { const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 
-export default function Tranzactii({ kind, hh, user, members, cats, items, reload, setErr, start }) {
+export default function Tranzactii({ kind, hh, user, members, cats, items, reload, setErr, start, anunta }) {
   const venit = kind === 'venituri';
   const tabel = venit ? 'incomes' : 'expenses';
   const dcol = venit ? 'income_date' : 'expense_date';
@@ -18,13 +20,17 @@ export default function Tranzactii({ kind, hh, user, members, cats, items, reloa
   const [arata, setArata] = useState(!!start);
   const [luna, setLuna] = useState(azi().slice(0, 7));
   const [q, setQ] = useState('');
+  const [fc, setFc] = useState('');
   useEffect(() => { if (start) setArata(true); }, [start]);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   const inchide = () => { setArata(false); setF(gol); };
   const cat = (id) => cats.find((c) => c.id === id)?.name || t('exp.fara_cat');
   const muta = (n) => { const [y, m] = luna.split('-').map(Number); setLuna(new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7)); };
 
-  const vizibile = items.filter((x) => x[dcol].slice(0, 7) === luna && x.description.toLowerCase().includes(q.toLowerCase()));
+  const dinLuna = items.filter((x) => x[dcol].slice(0, 7) === luna);
+  const prezente = [...new Set(dinLuna.map((x) => x.category_id || ''))];
+  const fcEf = prezente.includes(fc) ? fc : '';
+  const vizibile = dinLuna.filter((x) => (fcEf === '' || (x.category_id || '') === fcEf) && x.description.toLowerCase().includes(q.toLowerCase()));
   const total = vizibile.reduce((s, x) => s + Number(x.amount), 0);
   const grupuri = {};
   vizibile.forEach((x) => { (grupuri[x[dcol]] = grupuri[x[dcol]] || []).push(x); });
@@ -49,11 +55,16 @@ export default function Tranzactii({ kind, hh, user, members, cats, items, reloa
       }
     }
     inchide(); reload();
+    if (anunta) anunta(t('toast.salvat'));
   }
   function editeaza(x) {
     setF({ id: x.id, description: x.description, amount: String(x.amount), category_id: x.category_id || '', date: x[dcol], paid_by: x.paid_by || user.id, split: !!x.is_split });
   }
-  async function sterge(id) { await supabase.from(tabel).delete().eq('id', id); inchide(); reload(); }
+  async function sterge(id) {
+    const x = items.find((r) => r.id === id);
+    await supabase.from(tabel).delete().eq('id', id); inchide(); reload();
+    if (anunta && x) anunta(t('toast.sters'), async () => { await supabase.from(tabel).insert(x); reload(); });
+  }
 
   return (
     <>
@@ -66,6 +77,11 @@ export default function Tranzactii({ kind, hh, user, members, cats, items, reloa
         <div><small>{t('tr.total_luna')}</small><b className={venit ? 'pos' : ''}>{venit ? '+' : ''}{formatLei(total)}</b></div>
         <button className="plus" onClick={() => setArata(true)} aria-label={t('common.adauga')}>+</button>
       </section>
+      {prezente.length > 1 && (
+        <div className="chips">
+          <button className={fcEf === '' ? 'on' : ''} onClick={() => setFc('')}>{t('doc.toate')}</button>
+          {prezente.map((id) => <button key={id || 'x'} className={fcEf === id ? 'on' : ''} onClick={() => setFc(id)}>{iconCat(cat(id))} {cat(id)}</button>)}
+        </div>)}
       <input type="search" className="cauta" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('tr.cauta')} />
 
       {zileL.length ? zileL.map((d) => (
@@ -79,7 +95,7 @@ export default function Tranzactii({ kind, hh, user, members, cats, items, reloa
                 <span className={`sum ${venit ? 'pos' : ''}`}>{venit ? '+' : '−'}{formatLei(x.amount)}</span>
               </button>
             </li>))}</ul>
-        </div>)) : <p className="muted">{t('common.gol')}</p>}
+        </div>)) : <Gol ic={venit ? '💰' : '🧾'} titlu={t('gol.' + kind + '.t')} text={t('gol.' + kind + '.d')} buton={t('gol.' + kind + '.b')} onClick={() => setArata(true)} />}
 
       <Foaie deschis={arata || !!f.id} titlu={f.id ? t('tr.editeaza') : venit ? t('tr.adauga_venit') : t('tr.adauga_chelt')} inchide={inchide}>
         <form onSubmit={salveaza}>
@@ -91,6 +107,7 @@ export default function Tranzactii({ kind, hh, user, members, cats, items, reloa
               {lista.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select></label>
           <label>{t('exp.data')}<input type="date" value={f.date} onChange={set('date')} /></label>
+          <div className="chips">{[0, 1, 2].map((n) => <button type="button" key={n} className={f.date === zi(n) ? 'on' : ''} onClick={() => setF({ ...f, date: zi(n) })}>{t(['common.astazi', 'common.ieri', 'common.alaltaieri'][n])}</button>)}</div>
           {!venit && members.length > 1 && <>
             <label>{t('exp.platit_de')}
               <select value={f.paid_by} onChange={set('paid_by')}>{members.map((m) => <option key={m.user_id} value={m.user_id}>{m.name}</option>)}</select></label>

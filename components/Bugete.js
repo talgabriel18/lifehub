@@ -2,9 +2,8 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { t, errMsg } from '@/lib/t';
-import { formatLei, azi } from '@/lib/format';
+import { formatLei, azi, num } from '@/lib/format';
 
-const num = (v) => { const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 
 function Rand({ c, buget, cheltuit, hh, reload, setErr }) {
   const [nume, setNume] = useState(c.name);

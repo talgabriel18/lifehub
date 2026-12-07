@@ -2,11 +2,10 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/t';
-import { azi } from '@/lib/format';
+import { azi, num } from '@/lib/format';
 
 const UNIT = { apa: 'm³', electricitate: 'kWh', gaze: 'm³' };
 const ICON = { apa: '💧', electricitate: '⚡', gaze: '🔥', internet_tv: '📡', telefonie: '📱' };
-const num = (v) => { const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 
 export default function Onboarding({ hh, user, nume, hhNume, proprietar, reload, gata }) {
   const [pas, setPas] = useState(0);
