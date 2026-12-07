@@ -9,6 +9,8 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
   const nume = (members.find((m) => m.user_id === user.id)?.name || '').split(' ')[0];
   const acum = azi().slice(0, 7);
   const [y, m] = acum.split('-').map(Number);
+  const nZile = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const ziNr = Number(azi().slice(8, 10));
   const cheia = (i) => new Date(Date.UTC(y, m - 1 - i, 1)).toISOString().slice(0, 7);
   const luna = (e) => e.expense_date.slice(0, 7);
   const serie = [5, 4, 3, 2, 1, 0].map((i) => {
@@ -20,7 +22,10 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
   const max = Math.max(...serie.map((x) => x.v), 1);
   const ven = incomes.filter((x) => x.income_date.slice(0, 7) === acum).reduce((s, x) => s + Number(x.amount), 0);
   const ramas = ven - curent;
-  const afis = useCount(ramas);
+  const estimare = (curent / Math.max(ziNr, 1)) * nZile;
+  const folosit = ven > 0 ? Math.round((curent / ven) * 100) : null;
+  const afis = useCount(ven > 0 ? ramas : curent);
+
   const azi_ = azi();
   const dow = (new Date(azi_ + 'T00:00:00Z').getUTCDay() + 6) % 7;
   const luni = new Date(Date.UTC(+azi_.slice(0, 4), +azi_.slice(5, 7) - 1, +azi_.slice(8, 10) - dow)).toISOString().slice(0, 10);
@@ -45,28 +50,35 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
 
   const cheltCat = {};
   expenseRaw.filter((e) => e.category_id && luna(e) === acum).forEach((e) => { cheltCat[e.category_id] = (cheltCat[e.category_id] || 0) + Number(e.amount); });
-  const bug = budgets.map((b) => ({ nume: cats.find((c) => c.id === b.category_id)?.name, limita: Number(b.monthly_limit), chelt: cheltCat[b.category_id] || 0 }))
-    .filter((x) => x.nume && x.limita > 0).sort((a, b) => b.chelt / b.limita - a.chelt / a.limita).slice(0, 3);
+  const bugAll = budgets.map((b) => ({ nume: cats.find((c) => c.id === b.category_id)?.name, limita: Number(b.monthly_limit), chelt: cheltCat[b.category_id] || 0 }))
+    .filter((x) => x.nume && x.limita > 0).sort((a, b) => b.chelt / b.limita - a.chelt / a.limita);
+  const totLim = bugAll.reduce((s, x) => s + x.limita, 0);
+  const totBug = bugAll.reduce((s, x) => s + x.chelt, 0);
+  const peZi = Math.max(totLim - totBug, 0) / Math.max(nZile - ziNr + 1, 1);
 
   return (
     <>
       {nume && <p className="salut">{t('home.salut', { nume })}</p>}
       <section className="hero">
-        <p>{t('home.ramas')} · {lunaNume(acum)}</p>
-        <strong className={ramas < 0 ? 'minus' : ''}>{formatLei(afis)}</strong>
-        <div className="pills">
-          <span><i>↓</i><small>{t('home.venituri_s')}</small><b>{formatLei(ven)}</b></span>
-          <span><i>↑</i><small>{t('home.cheltuieli_s')}</small><b>{formatLei(curent)}</b></span>
+        <p>{ven > 0 ? t('home.ramas') : t('home.luna')} · {lunaNume(acum)}</p>
+        <strong className={ven > 0 && ramas < 0 ? 'minus' : ''}>{formatLei(afis)}</strong>
+        {folosit !== null
+          ? <><span className="meter"><i style={{ width: `${Math.min(folosit, 100)}%` }} /></span><small className="hero-n">{t('home.folosit', { p: folosit })}</small></>
+          : <small className="hero-n">{t('home.fara_venit')}</small>}
+        <div className="hero-cols">
+          <div><small>{t('home.venituri_s')}</small><b>{formatLei(ven)}</b></div>
+          <div><small>{t('home.cheltuieli_s')}</small><b>{formatLei(curent)}</b></div>
+          <div><small>{t('home.estimare')}</small><b>{formatLei(estimare)}</b></div>
         </div>
       </section>
+
+      {slot}
 
       <div className="strip">
         <div><small>{t('home.azi')}</small><b>{formatLei(sAzi)}</b></div>
         <div><small>{t('home.saptamana')}</small><b>{formatLei(sSapt)}</b></div>
         <div><small>{t('home.luna_s')}</small><b>{formatLei(curent)}</b></div>
       </div>
-
-      {slot}
 
       {alerte.length > 0 && (<>
         <h2>{t('home.alerte')}{toateAlertele > alerte.length ? ` (${toateAlertele})` : ''}</h2>
@@ -77,19 +89,19 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
       {top.length && curent > 0 ? (
         <div className="card cat2">
           <svg viewBox="0 0 100 100" className="donut" role="img" aria-label={t('home.pe_categorii')}>
-            <circle cx="50" cy="50" r="40" fill="none" stroke="var(--line)" strokeWidth="13" />
+            <circle cx="50" cy="50" r="40" fill="none" stroke="var(--line)" strokeWidth="12" />
             {top.map(([n, v]) => {
               const len = (C * v) / curent;
-              const el = <circle key={n} cx="50" cy="50" r="40" fill="none" stroke={culoareCat(n)} strokeWidth="13" strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-off} transform="rotate(-90 50 50)" />;
+              const el = <circle key={n} cx="50" cy="50" r="40" fill="none" stroke={culoareCat(n)} strokeWidth="12" strokeDasharray={`${Math.max(len - 1, 0)} ${C - Math.max(len - 1, 0)}`} strokeDashoffset={-off} transform="rotate(-90 50 50)" />;
               off += len;
               return el;
             })}
             <text x="50" y="49" textAnchor="middle" fontSize="11" fontWeight="800" fill="var(--ink)">{Math.round(curent).toLocaleString('ro-RO')}</text>
             <text x="50" y="60" textAnchor="middle" fontSize="6.5" fill="var(--mut)">lei</text>
           </svg>
-          <ul>{top.map(([n, v]) => (
+          <ul className="legend-l">{top.map(([n, v]) => (
             <li key={n}>
-              <span className="row"><span className="cico sm" style={{ background: culoareCat(n) + '24' }}>{iconCat(n)}</span>{n}</span>
+              <span className="row"><span className="cico sm" style={{ background: culoareCat(n) + '2E' }}>{iconCat(n)}</span><span className="nm">{n}</span></span>
               <span className="sum">{formatLei(v)}<small>{Math.round((v / curent) * 100)}%</small></span>
             </li>))}</ul>
         </div>
@@ -100,29 +112,33 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
       <div className="card chart">
         {serie.map((x, i) => (
           <div key={x.k} className="bar">
+            <small className="bv">{i === 5 && x.v > 0 ? Math.round(x.v).toLocaleString('ro-RO') : ''}</small>
             <i className={i === 5 ? '' : 'dim'} style={{ height: `${Math.max((x.v / max) * 100, 4)}%` }} />
             <span>{lunaNume(x.k, 'short')}</span>
           </div>))}
       </div>
 
-      {bug.length > 0 && (<>
+      {bugAll.length > 0 && (<>
         <h2>{t('home.bugete')}</h2>
-        <ul className="card">{bug.map((x) => {
-          const r = x.chelt / x.limita;
-          return (
-            <li key={x.nume} className="col">
-              <span className="rowb"><span className="row"><span className="cico sm" style={{ background: culoareCat(x.nume) + '24' }}>{iconCat(x.nume)}</span>{x.nume}</span>
-                <span className="sum">{formatLei(x.chelt)} / {formatLei(x.limita)}</span></span>
-              <span className={`prog ${r >= 1 ? 'bad' : r >= 0.8 ? 'warn' : ''}`}><i style={{ width: `${Math.min(r * 100, 100)}%` }} /></span>
-            </li>);
-        })}</ul>
+        <div className="card pad-card">
+          <p className="buget-zi">{t('home.buget_zi', { suma: formatLei(Math.max(totLim - totBug, 0)), zi: formatLei(peZi) })}</p>
+          <ul>{bugAll.slice(0, 4).map((x) => {
+            const r = x.chelt / x.limita;
+            return (
+              <li key={x.nume} className="col">
+                <span className="rowb"><span className="row"><span className="cico sm" style={{ background: culoareCat(x.nume) + '2E' }}>{iconCat(x.nume)}</span><span className="nm">{x.nume}</span></span>
+                  <span className="sum"><small>{formatLei(x.chelt)} / {formatLei(x.limita)}</small></span></span>
+                <span className={`prog ${r >= 1 ? 'bad' : r >= 0.8 ? 'warn' : ''}`}><i style={{ width: `${Math.min(r * 100, 100)}%` }} /></span>
+              </li>);
+          })}</ul>
+        </div>
       </>)}
 
       <h2>{t('home.urmatoarele')}</h2>
       {urm.length ? (
         <ul className="card">{urm.map((b) => (
           <li key={b.id}>
-            <span className="row"><span className={`datec ${b.due_date < azi() ? 'late' : ''}`}><b>{b.due_date.slice(8, 10)}</b>{lunaNume(b.due_date.slice(0, 7), 'short')}</span>{b.title}</span>
+            <span className="row"><span className={`datec ${b.due_date < azi() ? 'late' : ''}`}><b>{b.due_date.slice(8, 10)}</b>{lunaNume(b.due_date.slice(0, 7), 'short')}</span><span className="nm">{b.title}</span></span>
             <span className="sum">{b.amount != null ? formatLei(b.amount) : ''}</span>
           </li>))}</ul>
       ) : <p className="muted">{t('home.nicio')}</p>}

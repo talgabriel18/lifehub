@@ -242,6 +242,11 @@ function Members({ hh, user, members, bal, reload, setErr }) {
   const altii = members.filter((m) => m.user_id !== user.id);
   const sold = (id) => Number(bal.find((b) => b.user_id === id)?.balance || 0);
 
+  async function elimina(uid) {
+    if (!window.confirm(t('members.elimina') + '?')) return;
+    await supabase.from('household_members').delete().eq('household_id', hh).eq('user_id', uid);
+    reload();
+  }
   async function invita(e) {
     e.preventDefault();
     const { data, error } = await supabase.from('household_invites').insert({ household_id: hh, email: email.trim(), created_by: user.id }).select('token').single();
@@ -257,11 +262,11 @@ function Members({ hh, user, members, bal, reload, setErr }) {
 
   return (
     <>
-      <ul>{members.map((m) => {
+      <ul className="card">{members.map((m) => {
         const s = sold(m.user_id);
         return (
           <li key={m.user_id}>
-            <span>{m.name}<br /><small>{t(m.role === 'owner' ? 'members.proprietar' : 'members.membru')}</small></span>
+            <span>{m.name}<br /><small>{t(m.role === 'owner' ? 'members.proprietar' : 'members.membru')}</small>{me?.role === 'owner' && m.user_id !== user.id && <><br /><button className="ghost mini" onClick={() => elimina(m.user_id)}>{t('members.elimina')}</button></>}</span>
             <span className={`sum ${s > 0 ? 'pos' : s < 0 ? 'neg' : ''}`}>
               {Math.abs(s) < 0.005 ? t('members.la_zi') : `${t(s > 0 ? 'members.primeste' : 'members.datoreaza')} ${formatLei(Math.abs(s))}`}
             </span>

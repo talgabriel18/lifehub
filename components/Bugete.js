@@ -37,7 +37,7 @@ function Rand({ c, buget, cheltuit, hh, reload, setErr }) {
       </span>
       {exp && <>
         <span className="rowb">
-          <input className="inline lim" inputMode="decimal" value={lim} onChange={(e) => setLim(e.target.value)} onBlur={salveazaLimita} placeholder={t('bug.limita')} aria-label={t('bug.limita')} />
+          <input className="inline lim" inputMode="decimal" value={lim} onChange={(e) => setLim(e.target.value)} onBlur={salveazaLimita} placeholder={t('bug.limita_ph')} aria-label={t('bug.limita')} />
           <small className="muted">{formatLei(cheltuit)} {t('bug.cheltuit')}</small>
         </span>
         {buget && <span className={`prog ${raport >= 1 ? 'bad' : raport >= 0.8 ? 'warn' : ''}`}><i style={{ width: `${Math.min(raport * 100, 100)}%` }} /></span>}

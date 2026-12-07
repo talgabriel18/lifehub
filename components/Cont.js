@@ -159,9 +159,32 @@ function Gospodarii({ hhs, hh, schimba, reloadHhs, setErr }) {
     if (error) return setErr(errMsg(error));
     setNou(''); await reloadHhs(); schimba(data);
   }
+  async function dupaIesire() {
+    const rest = hhs.filter((h) => h.id !== hh);
+    let urm = rest[0]?.id;
+    if (!urm) {
+      const r = await supabase.rpc('create_household', { p_name: '' });
+      if (r.error) return setErr(errMsg(r.error));
+      urm = r.data;
+    }
+    await reloadHhs(); schimba(urm);
+  }
+  async function sterge() {
+    if (!window.confirm(t('cont.sterge_conf', { nume: activa.name }))) return;
+    const { error } = await supabase.from('households').delete().eq('id', hh);
+    if (error) return setErr(errMsg(error));
+    dupaIesire();
+  }
+  async function paraseste() {
+    if (!window.confirm(t('cont.paraseste_conf', { nume: activa.name }))) return;
+    const { data: u } = await supabase.auth.getUser();
+    const { error } = await supabase.from('household_members').delete().eq('household_id', hh).eq('user_id', u.user.id);
+    if (error) return setErr(errMsg(error));
+    dupaIesire();
+  }
   return (
     <>
-      <div className="chips">
+      <div className="chips wrap">
         {hhs.map((h) => <button key={h.id} className={h.id === hh ? 'on' : ''} onClick={() => schimba(h.id)}>{h.name}</button>)}
       </div>
       {activa?.role === 'owner' && (
@@ -171,8 +194,15 @@ function Gospodarii({ hhs, hh, schimba, reloadHhs, setErr }) {
         </form>)}
       <form onSubmit={creeaza}>
         <label>{t('cont.gospodarie_noua')}<input required value={nou} onChange={(e) => setNou(e.target.value)} /></label>
-        <button>{t('cont.creeaza')}</button>
+        <button className="ghost">{t('cont.creeaza')}</button>
       </form>
+      {activa && (
+        <div className="risc">
+          <small>{t('cont.zona_risc')}</small>
+          {activa.role === 'owner'
+            ? <button type="button" className="danger" onClick={sterge}>{t('cont.sterge_gosp')}</button>
+            : <button type="button" className="danger" onClick={paraseste}>{t('cont.paraseste')}</button>}
+        </div>)}
     </>
   );
 }

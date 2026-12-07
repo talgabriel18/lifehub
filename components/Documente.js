@@ -92,8 +92,7 @@ export default function Documente({ hh, user, documents, reload, setErr, start }
             <button className="util" onClick={() => deschide(d)}>
               <span className="ico">{icon(d.file_path)}</span>
               <span className="info"><b>{d.title}</b>
-                <small>{t('doc.cat.' + (d.category || 'altele'))}{d.expires_on ? ` · ${formatData(d.expires_on)}` : ''}</small></span>
-              {ton && <span className={`tag ${ton}`}>{z < 0 ? t('doc.expirat', { n: zileTxt(-z) }) : t('doc.expira_in', { n: zileTxt(z) })}</span>}
+                <small>{t('doc.cat.' + (d.category || 'altele'))}{d.expires_on ? ` · ${formatData(d.expires_on)}` : ''}</small>{ton && <span className={`tag ${ton}`}>{z < 0 ? t('doc.expirat', { n: zileTxt(-z) }) : t('doc.expira_in', { n: zileTxt(z) })}</span>}</span>
             </button>
             <div className="doc-act">
               <button className="ghost mini" onClick={() => editeaza(d)}>{t('common.modifica')}</button>

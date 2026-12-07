@@ -53,10 +53,11 @@ export default function AdaugaRapid({ hh, user, cats, reload, setErr, gata }) {
 
   return (
     <form className="rapid" onSubmit={salveaza}>
-      <label>{t('rapid.titlu')}
-        <input value={text} onChange={(e) => { setText(e.target.value); setCatId(''); }} placeholder={t('rapid.placeholder')} autoComplete="off" enterKeyHint="done" />
-      </label>
-      {a ? (
+      <div className="rapid-row">
+        <input aria-label={t('rapid.titlu')} value={text} onChange={(e) => { setText(e.target.value); setCatId(''); }} placeholder={t('rapid.placeholder')} autoComplete="off" enterKeyHint="done" />
+        <button className="go" disabled={!a} aria-label={t('rapid.adauga')}>→</button>
+      </div>
+      {a && (
         <div className="rapid-prev">
           <span className="cico" style={{ background: culoareCat(cat?.name || '') + '30' }}>{iconCat(cat?.name)}</span>
           <span className="info"><b>{a.desc}</b>
@@ -65,9 +66,7 @@ export default function AdaugaRapid({ hh, user, cats, reload, setErr, gata }) {
               {lista.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select></span>
           <span className={`sum ${a.venit ? 'pos' : ''}`}>{a.venit ? '+' : '−'}{formatLei(a.suma)}</span>
-        </div>
-      ) : <small className="muted">{t('rapid.ajutor')}</small>}
-      {a && <button>{t('rapid.adauga')}</button>}
+        </div>)}
     </form>
   );
 }

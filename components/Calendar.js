@@ -72,7 +72,7 @@ export default function Calendar({ hh, user, events, bills, documents, reminders
             <span className="row"><i className={'dot d-' + x.tip} />
               <span>{x.ora ? `${x.ora} · ` : ''}{x.titlu}{x.sub ? <small> · {x.sub}</small> : null}</span></span>
             {x.tip === 'bill' && x.suma != null && <span className="sum">{formatLei(x.suma)}</span>}
-            {x.tip === 'ev' && <span className="sum">
+            {x.tip === 'ev' && <span className="acts">
               <button className="ghost mini" onClick={() => setF({ id: x.id, title: x.ev.title, ora: x.ora, notes: x.ev.notes || '' })}>{t('common.modifica')}</button>{' '}
               <button className="ghost mini" onClick={() => sterge(x.id)}>{t('common.sterge')}</button></span>}
           </li>))}</ul>

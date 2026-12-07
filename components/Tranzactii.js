@@ -83,7 +83,7 @@ export default function Tranzactii({ kind, hh, user, members, cats, items, reloa
 
       <Foaie deschis={arata || !!f.id} titlu={f.id ? t('tr.editeaza') : venit ? t('tr.adauga_venit') : t('tr.adauga_chelt')} inchide={inchide}>
         <form onSubmit={salveaza}>
-          <label>{t('exp.suma')}<input required autoFocus={!f.id} inputMode="decimal" value={f.amount} onChange={set('amount')} /></label>
+          <label>{t('exp.suma')}<input required inputMode="decimal" value={f.amount} onChange={set('amount')} /></label>
           <label>{t('exp.descriere')}<input required value={f.description} onChange={set('description')} /></label>
           <label>{t('exp.categorie')}
             <select value={f.category_id} onChange={set('category_id')}>
