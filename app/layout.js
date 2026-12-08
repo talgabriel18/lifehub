@@ -4,6 +4,7 @@ const font = Manrope({ subsets: ['latin', 'latin-ext'], display: 'swap' });
 export const metadata = {
   title: 'LifeHub365',
   description: 'Banii, scadențele și actele casei tale, într-un singur loc.',
+  icons: { icon: '/icon-192.png', apple: '/icon-192.png' },
   appleWebApp: { capable: true, title: 'LifeHub365', statusBarStyle: 'black-translucent' },
 };
 export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#070B14' };
