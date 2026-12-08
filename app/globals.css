@@ -15,7 +15,7 @@ body{color:var(--ink);font-size:16px;line-height:1.5;-webkit-font-smoothing:anti
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(60% 36% at 6% 0%,var(--g1),transparent 70%),radial-gradient(52% 38% at 106% 8%,var(--g2),transparent 70%),radial-gradient(80% 48% at 50% 114%,var(--g3),transparent 70%),var(--bg)}
 h1,h2{font-weight:800;letter-spacing:-.02em;margin:0}h1{font-size:1.1rem}h2{font-size:1.08rem;margin:2rem 0 .9rem}
 p{margin:0 0 .7rem}small{color:var(--mut);font-weight:500;font-size:.8rem}.muted{color:var(--mut)}
-.shell{width:100%;max-width:560px;margin:0 auto;padding:0 1.25rem calc(8.6rem + env(safe-area-inset-bottom));overflow-x:clip}
+.shell{width:100%;max-width:560px;margin:0 auto;padding:0 1.25rem calc(7.4rem + env(safe-area-inset-bottom));overflow-x:clip}
 .shell main{animation:in .35s ease both}@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 /* suprafețe */
@@ -128,7 +128,7 @@ button.go{width:50px;height:50px;min-height:0;padding:0;border-radius:16px;font-
 .sheet{position:fixed;top:0;left:0;right:0;height:100dvh;z-index:60;background:rgba(3,7,14,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s ease both}@keyframes fade{from{opacity:0}}
 .sheet.center{align-items:center}
 .panel{background:var(--panelbg);backdrop-filter:blur(30px) saturate(160%);-webkit-backdrop-filter:blur(30px) saturate(160%);border:1px solid var(--bord);border-bottom:0;width:100%;max-width:560px;max-height:calc(100% - .5rem);overflow:auto;overscroll-behavior:contain;border-radius:32px 32px 0 0;padding:.8rem 1.35rem calc(1.5rem + env(safe-area-inset-bottom));animation:sus .3s cubic-bezier(.2,.8,.2,1) both;box-shadow:0 -20px 60px -20px rgba(0,0,0,.6)}@keyframes sus{from{transform:translateY(50px);opacity:0}}
-.panel.f{display:flex;flex-direction:column;overflow:hidden}.panel-b{overflow:auto;-webkit-overflow-scrolling:touch;padding:.2rem .1rem 1rem;display:grid;gap:1rem;align-content:start}
+.panel.f{display:flex;flex-direction:column;overflow:hidden}.panel-b{overflow:auto;-webkit-overflow-scrolling:touch;padding:.2rem .1rem 1rem;display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;align-content:start}
 .sheet.center .panel{width:min(92vw,440px);border-radius:30px;border-bottom:1px solid var(--bord);padding:1.6rem}
 .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto .6rem;flex:none}
 .sheet-h{display:flex;justify-content:space-between;align-items:center;margin:.2rem 0 1rem;flex:none}.sheet-h h2{margin:.2rem 0}
@@ -165,7 +165,7 @@ button.x{width:40px;height:40px;min-height:0;padding:0;border-radius:50%;backgro
 .gol{display:grid;justify-items:center;text-align:center;gap:.5rem;padding:2.2rem 1.5rem;margin-top:1rem;border-radius:26px;background:var(--surf);border:1px dashed var(--bord)}
 .gol-ic{font-size:2.6rem;line-height:1}.gol b{font-size:1.05rem}.gol p{color:var(--mut);margin:0 0 .7rem;font-size:.92rem}
 .sk{background:linear-gradient(90deg,var(--surf) 25%,var(--surf2) 37%,var(--surf) 63%);background-size:400% 100%;animation:sh 1.4s ease infinite;border:1px solid var(--bord);border-radius:22px}@keyframes sh{0%{background-position:100% 50%}100%{background-position:0 50%}}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(7.6rem + env(safe-area-inset-bottom));z-index:50;display:flex;align-items:center;gap:1rem;max-width:calc(100% - 2rem);padding:.7rem .8rem .7rem 1.25rem;border-radius:18px;background:var(--panelbg);border:1px solid var(--bord);box-shadow:0 16px 40px -12px rgba(0,0,0,.6);animation:pop .3s ease both;font-weight:600}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(6.6rem + env(safe-area-inset-bottom));z-index:50;display:flex;align-items:center;gap:1rem;max-width:calc(100% - 2rem);padding:.7rem .8rem .7rem 1.25rem;border-radius:18px;background:var(--panelbg);border:1px solid var(--bord);box-shadow:0 16px 40px -12px rgba(0,0,0,.6);animation:pop .3s ease both;font-weight:600}
 .toast button{min-height:0;padding:.55rem .95rem;border-radius:12px;font-size:.85rem}@keyframes pop{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
 .privat .sum,.privat .hero strong,.privat .hero-cols b,.privat .strip b,.privat .tile b,.privat .sumar b,.privat .buget-zi,.privat .bv,.privat .donut text,.privat .goal small,.privat .grup-h span:last-child{filter:blur(9px)}
 .goal{padding:1.25rem;display:grid;gap:.85rem;margin-bottom:.9rem}.goal-h{display:flex;align-items:center;gap:.9rem}.goal-act{display:flex;gap:.5rem}
@@ -220,3 +220,14 @@ button.story-b{pointer-events:auto;margin-top:1rem;background:#fff;color:#1E1B4B
 .setup{display:grid;justify-items:center;text-align:center;gap:.5rem;padding:1.8rem 1.25rem}.setup h2{margin:.2rem 0 0}.setup p{margin:0 0 .5rem}.setup form{width:100%;text-align:left}
 
 .hero+.card{margin-top:1rem}
+
+/* ===== Acasă: perioadă și personalizare; bară de jos cu butonul + în linie; exemple rotative ===== */
+.home-ctl{display:flex;gap:.6rem;margin:.2rem 0 1.1rem}
+.pill{flex:1;display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:.5rem 1.1rem;border-radius:16px;background:var(--surf);color:var(--ink);border:1px solid var(--bord);box-shadow:none;font-weight:700}
+.lay li{gap:.6rem}.lay-b{display:flex;gap:.35rem;flex:none}
+.tabbar button.fab{width:48px;height:48px;margin:0 auto;padding:0;font-size:1.9rem;line-height:1;box-shadow:0 8px 18px -8px color-mix(in srgb,var(--a1) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.4)}
+.rapid-in{position:relative;flex:1;min-width:0;display:flex;align-items:center}
+.rapid-in .ph{position:absolute;left:.9rem;right:.4rem;color:var(--mut);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:ph 3.2s ease both}
+@keyframes ph{0%{opacity:0;transform:translateY(7px)}12%,86%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-7px)}}
+
+.lay .nm{white-space:normal}.lay-b .mini{min-width:42px;padding:.45rem .6rem}
