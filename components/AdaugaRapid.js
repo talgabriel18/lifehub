@@ -3,8 +3,7 @@ import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { t, errMsg } from '@/lib/t';
 import { formatLei, azi } from '@/lib/format';
-import { iconCat, culoareCat } from '@/lib/ui';
-import { REGULI } from '@/lib/categorii';
+import { iconCat, culoareCat, REGULI } from '@/lib/ui';
 
 
 function analiza(text) {

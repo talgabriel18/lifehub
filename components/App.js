@@ -81,6 +81,7 @@ function Main({ user }) {
   const [goals, setGoals] = useState([]);
   const [recurring, setRecurring] = useState([]);
   const rulat = useRef('');
+  const fixate = useRef('');
   const [sel, setSel] = useState(null);
   const [err, setErr] = useState('');
   const [incarcat, setIncarcat] = useState(false);
@@ -162,6 +163,21 @@ function Main({ user }) {
     timer.current = setTimeout(() => setToast(null), 5000);
   }
 
+  // utilitățile cu preț fix (Internet + TV, abonamente): factura lunii se adaugă singură
+  useEffect(() => {
+    if (!incarcat || !hh || fixate.current === hh) return;
+    fixate.current = hh;
+    const per = azi().slice(0, 7) + '-01';
+    const lipsa = utilities.filter((u) => !u.unit && Number(u.fixed_fee) > 0 && !readings.some((r) => r.utility_id === u.id && r.period === per));
+    if (!lipsa.length) return;
+    (async () => {
+      const { error } = await supabase.from('utility_readings').upsert(
+        lipsa.map((u) => ({ utility_id: u.id, household_id: hh, period: per, consumption: null, unit_price: 0, fixed_fee: u.fixed_fee, vat_rate: u.vat_rate, amount: Math.round(Number(u.fixed_fee) * (1 + Number(u.vat_rate) / 100) * 100) / 100 })),
+        { onConflict: 'utility_id,period', ignoreDuplicates: true });
+      if (!error) load(hh);
+    })();
+  }, [incarcat, hh, utilities, readings]);
+
   // adaugă automat tranzacțiile recurente ale lunii (o singură dată pe lună, chiar dacă deschid mai mulți membri)
   useEffect(() => {
     if (!incarcat || !hh || rulat.current === hh) return;
@@ -188,7 +204,7 @@ function Main({ user }) {
   const toate = [...expenses, ...readings.map((r) => ({
     id: 'r' + r.id, expense_date: r.period, amount: r.amount, label: utilities.find((u) => u.id === r.utility_id)?.name,
   }))];
-  const alerte = calculeazaAlerte({ reminders, utilities, bills, documents, events, budgets, cats, expenses });
+  const alerte = calculeazaAlerte({ reminders, utilities, bills, documents, events, budgets, cats, expenses, readings });
   async function faGata(id) { await supabase.from('reminders').update({ last_done: azi() }).eq('id', id); reload(); }
   function deschide(a) {
     if (a.tab === 'calendar' || a.tab === 'documente') { setTab('mai'); setPagina(a.tab); }
@@ -234,7 +250,7 @@ function Main({ user }) {
     ? <Calendar hh={hh} user={user} events={events} bills={bills} documents={documents} reminders={reminders} utilities={utilities} reload={reload} setErr={setErr} start={rt === 'eveniment'} />
     : pagina === 'documente' ? <Documente hh={hh} user={user} documents={documents} reload={reload} setErr={setErr} start={rt === 'document'} />
     : pagina === 'bugete' ? <Bugete hh={hh} cats={cats} expenses={expenses} budgets={budgets} reload={reload} setErr={setErr} />
-    : pagina === 'obiective' ? <Obiective hh={hh} user={user} goals={goals} reload={reload} setErr={setErr} anunta={anunta} />
+    : pagina === 'obiective' ? <Obiective hh={hh} user={user} goals={goals} expenses={expenses} cats={cats} reload={reload} setErr={setErr} anunta={anunta} />
     : pagina === 'recurente' ? <Recurente hh={hh} user={user} members={members} cats={cats} recurring={recurring} reload={reload} setErr={setErr} anunta={anunta} />
     : pagina === 'import' ? <ImportCsv hh={hh} user={user} cats={cats} expenses={expenses} incomes={incomes} reload={reload} setErr={setErr} anunta={anunta} />
     : <Rapoarte expenses={expenses} incomes={incomes} readings={readings} utilities={utilities} cats={cats} />;
@@ -258,7 +274,7 @@ function Main({ user }) {
         {!hh || !incarcat ? <Schelet />
           : tab === 'acasa' ? (
             <Acasa expenses={toate} expenseRaw={expenses} incomes={incomes} bills={bills} members={members} cats={cats} budgets={budgets}
-              utilities={utilities} readings={readings} goals={goals} user={user} alerte={alerte.slice(0, 3)} toateAlertele={alerte.length}
+              utilities={utilities} readings={readings} goals={goals} recurring={recurring} user={user} alerte={alerte.slice(0, 3)} toateAlertele={alerte.length}
               deschide={deschide} faGata={faGata}
               slot={<AdaugaRapid hh={hh} user={user} cats={cats} reload={reload} setErr={setErr} />} />)
           : tab === 'bani' ? (<>

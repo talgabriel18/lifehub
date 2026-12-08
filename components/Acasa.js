@@ -1,17 +1,21 @@
 'use client';
+import { useState } from 'react';
 import { t } from '@/lib/t';
 import { formatLei, azi, lunaNume } from '@/lib/format';
 import { useCount, iconCat, culoareCat } from '@/lib/ui';
 import Casa3D from './Casa3D';
 import { ListaAlerte } from './Notificari';
 import { observatii } from '@/lib/observatii';
+import { rezumat, scor, prognoza } from '@/lib/analiza';
+import Poveste from './Poveste';
+import { CardScor, CardPrognoza } from './Analize';
 
 function momentZi() {
   const h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Europe/Bucharest' }).format(new Date())) % 24;
   return h >= 5 && h < 11 ? 'salut_dim' : h >= 11 && h < 18 ? 'salut_zi' : h >= 18 && h < 22 ? 'salut_seara' : 'salut_noapte';
 }
 
-export default function Acasa({ expenses, expenseRaw, incomes, bills, members, cats, budgets, utilities, readings, goals = [], user, alerte, deschide, faGata, toateAlertele, slot }) {
+export default function Acasa({ expenses, expenseRaw, incomes, bills, members, cats, budgets, utilities, readings, goals = [], recurring = [], user, alerte, deschide, faGata, toateAlertele, slot }) {
   const nume = (members.find((m) => m.user_id === user.id)?.name || '').split(' ')[0];
   const acum = azi().slice(0, 7);
   const [y, m] = acum.split('-').map(Number);
@@ -61,7 +65,15 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
   const totLim = bugAll.reduce((s, x) => s + x.limita, 0);
   const totBug = bugAll.reduce((s, x) => s + x.chelt, 0);
   const peZi = Math.max(totLim - totBug, 0) / Math.max(nZile - ziNr + 1, 1);
+  const sc = scor({ ven, curent, bills, budgets, cheltCat, goals });
+  const prog = ven > 0 ? prognoza({ ven, curent, ziNr, nZile, acum, bills, recurring }) : null;
+  const prevK = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
+  const lunaP = ziNr < 8 && rezumat({ expenses, incomes, cats, luna: prevK }).cheltuit > 0 ? prevK : acum;
+  const rz = rezumat({ expenses, incomes, cats, luna: lunaP });
   const obs = observatii({ expenses: expenseRaw, cats, incomes });
+  const [poveste, setPoveste] = useState(false);
+  const nepl = bills.filter((b) => !b.paid && b.amount != null && b.due_date.slice(0, 7) === acum).reduce((s, b) => s + Number(b.amount), 0);
+  const aziPoti = ven > 0 ? (ven - curent - nepl) / Math.max(nZile - ziNr + 1, 1) : null;
 
   const perZi = {};
   expenses.filter((e) => luna(e) === acum).forEach((e) => { perZi[e.expense_date] = (perZi[e.expense_date] || 0) + Number(e.amount); });
@@ -81,6 +93,7 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
         {folosit !== null
           ? <><span className="meter"><i style={{ width: `${Math.min(folosit, 100)}%` }} /></span><small className="hero-n">{t('home.folosit', { p: folosit })}</small></>
           : <small className="hero-n">{t('home.fara_venit')}</small>}
+        {aziPoti !== null && <span className="chip azi-chip">{aziPoti > 0 ? t('home.azi_poti', { suma: formatLei(aziPoti) }) : t('home.depasit')}</span>}
         <div className="hero-cols">
           <div><small>{t('home.venituri_s')}</small><b>{formatLei(ven)}</b></div>
           <div><small>{t('home.cheltuieli_s')}</small><b>{formatLei(curent)}</b></div>
@@ -96,6 +109,14 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
         <div><small>{t('home.luna_s')}</small><b>{formatLei(curent)}</b></div>
       </div>
 
+      {rz.cheltuit > 0 && (
+        <button className="story-card" onClick={() => setPoveste(true)}>
+          <span className="cico">✨</span>
+          <span className="info"><b>{t('story.banner', { luna: lunaNume(lunaP) })}</b><small>{t('story.banner_sub')}</small></span>
+          <span className="chev">›</span>
+        </button>)}
+      {poveste && <Poveste r={rz} luna={lunaP} scor={sc.total} inchide={() => setPoveste(false)} />}
+
       {alerte.length > 0 && (<>
         <h2>{t('home.alerte')}{toateAlertele > alerte.length ? ` (${toateAlertele})` : ''}</h2>
         <ListaAlerte lista={alerte} deschide={deschide} faGata={faGata} />
@@ -106,6 +127,10 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
         <ul className="card">{obs.map((o, i) => (
           <li key={i} className="obs"><span className="cico sm">{o.ic}</span><span>{o.text}</span></li>))}</ul>
       </>)}
+
+      <h2>{t('home.scor')}</h2>
+      <CardScor s={sc} />
+      {prog && (<><h2>{t('home.prognoza')}</h2><CardPrognoza prog={prog} /></>)}
 
       <h2>{t('home.pe_categorii')}</h2>
       {top.length && curent > 0 ? (

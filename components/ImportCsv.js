@@ -3,9 +3,8 @@ import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { t, errMsg } from '@/lib/t';
 import { formatLei, formatData } from '@/lib/format';
-import { iconCat, culoareCat } from '@/lib/ui';
+import { iconCat, culoareCat, ghiceste } from '@/lib/ui';
 import { parseCSV, parseSuma, parseData, detecteaza } from '@/lib/csv';
-import { ghiceste } from '@/lib/categorii';
 
 const cheie = (d, desc, suma) => `${d}|${String(desc).toLowerCase()}|${Number(suma).toFixed(2)}`;
 

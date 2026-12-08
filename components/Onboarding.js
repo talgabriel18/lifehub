@@ -5,7 +5,7 @@ import { t } from '@/lib/t';
 import { azi, num } from '@/lib/format';
 
 const UNIT = { apa: 'm³', electricitate: 'kWh', gaze: 'm³' };
-const ICON = { apa: '💧', electricitate: '⚡', gaze: '🔥', internet_tv: '📡', telefonie: '📱' };
+const ICON = { electricitate: '⚡', apa: '💧', gaze: '🔥', internet_tv: '📡' };
 
 export default function Onboarding({ hh, user, nume, hhNume, proprietar, reload, gata }) {
   const [pas, setPas] = useState(0);
@@ -20,7 +20,7 @@ export default function Onboarding({ hh, user, nume, hhNume, proprietar, reload,
       if (proprietar && gnume.trim() && gnume.trim() !== hhNume) await supabase.from('households').update({ name: gnume.trim() }).eq('id', hh);
       const tipuri = Object.keys(alese).filter((k) => alese[k]);
       if (tipuri.length) {
-        const { data } = await supabase.from('utilities').insert(tipuri.map((k) => ({ household_id: hh, kind: k, name: t('util.tip.' + k), unit: UNIT[k] || null, created_by: user.id }))).select('id,kind');
+        const { data } = await supabase.from('utilities').insert(tipuri.map((k) => ({ household_id: hh, kind: k, name: t('util.sec.' + k), unit: UNIT[k] || null, created_by: user.id }))).select('id,kind');
         const metrate = (data || []).filter((u) => UNIT[u.kind]);
         if (metrate.length) await supabase.from('reminders').insert(metrate.map((u) => ({ household_id: hh, utility_id: u.id, kind: 'meter', day_of_month: 25 })));
       }
@@ -47,7 +47,7 @@ export default function Onboarding({ hh, user, nume, hhNume, proprietar, reload,
           <h2>{t('onb.pas2')}</h2>
           <p className="muted">{t('onb.pas2_text')}</p>
           <div className="chips wrap">{Object.keys(ICON).map((k) => (
-            <button key={k} className={alese[k] ? 'on' : ''} onClick={() => setAlese({ ...alese, [k]: !alese[k] })}>{ICON[k]} {t('util.tip.' + k)}</button>))}</div>
+            <button key={k} className={alese[k] ? 'on' : ''} onClick={() => setAlese({ ...alese, [k]: !alese[k] })}>{ICON[k]} {t('util.sec.' + k)}</button>))}</div>
         </>)}
         {pas === 2 && (<>
           <h2>{t('onb.pas3')}</h2>

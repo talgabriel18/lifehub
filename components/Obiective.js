@@ -4,15 +4,17 @@ import { supabase } from '@/lib/supabase';
 import { t, errMsg } from '@/lib/t';
 import { formatLei, formatData, num, zile } from '@/lib/format';
 import Foaie from './Foaie';
-import Gol from './Stari';
+import Gol, { Confetti } from './Stari';
+import { Simulator } from './Analize';
 
 const EMOJI = ['🎯', '🏖️', '🚗', '🏠', '💻', '📱', '🎓', '💍', '🛋️', '🎁', '🩺', '🌍'];
 
-export default function Obiective({ hh, user, goals, reload, setErr, anunta }) {
+export default function Obiective({ hh, user, goals, expenses = [], cats = [], reload, setErr, anunta }) {
   const gol = { id: null, name: '', emoji: '🎯', target: '', deadline: '' };
   const [f, setF] = useState(gol);
   const [arata, setArata] = useState(false);
   const [contrib, setContrib] = useState(null);
+  const [conf, setConf] = useState(false);
   const inchide = () => { setArata(false); setF(gol); };
 
   async function salveaza(e) {
@@ -34,7 +36,9 @@ export default function Obiective({ hh, user, goals, reload, setErr, anunta }) {
     const nou = Math.max(Number(contrib.goal.saved) + semn * v, 0);
     const { error } = await supabase.from('goals').update({ saved: nou }).eq('id', contrib.goal.id);
     if (error) return setErr(errMsg(error));
+    const atins = Number(contrib.goal.saved) < Number(contrib.goal.target) && nou >= Number(contrib.goal.target);
     setContrib(null); reload(); if (anunta) anunta(t('toast.salvat'));
+    if (atins) { setConf(true); setTimeout(() => setConf(false), 3800); }
   }
   const edit = (g) => setF({ id: g.id, name: g.name, emoji: g.emoji, target: String(g.target), deadline: g.deadline || '' });
 
@@ -61,6 +65,10 @@ export default function Obiective({ hh, user, goals, reload, setErr, anunta }) {
             </div>
           </div>);
       }) : <Gol ic="🏁" titlu={t('gol.obiective.t')} text={t('gol.obiective.d')} buton={t('gol.obiective.b')} onClick={() => setArata(true)} />}
+
+      <h2>{t('sim.titlu')}</h2>
+      <div className="card pad"><Simulator expenses={expenses} cats={cats} goals={goals} /></div>
+      {conf && <Confetti />}
 
       <Foaie deschis={arata || !!f.id} titlu={f.id ? t('ob.editeaza') : t('ob.nou')} inchide={inchide}>
         <form onSubmit={salveaza}>

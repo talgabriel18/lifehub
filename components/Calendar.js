@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { t, errMsg } from '@/lib/t';
 import { azi, formatLei, formatData, formatOra, lunaNume, ziBuc, bucIso } from '@/lib/format';
 import Foaie from './Foaie';
+import { sarbatori } from '@/lib/analiza';
 
 const ZILE = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
@@ -22,6 +23,8 @@ export default function Calendar({ hh, user, events, bills, documents, reminders
 
   const dePeZi = (d) => {
     const out = [];
+    const sb = sarbatori(Number(d.slice(0, 4)))[d];
+    if (sb) out.push({ tip: 'sarb', id: 's' + d, titlu: '🇷🇴 ' + sb });
     events.filter((e) => ziBuc(e.starts_at) === d).forEach((e) => out.push({ tip: 'ev', id: e.id, titlu: e.title, ora: e.all_day ? '' : formatOra(e.starts_at), ev: e }));
     bills.filter((b) => !b.paid && b.due_date === d).forEach((b) => out.push({ tip: 'bill', id: b.id, titlu: b.title, suma: b.amount }));
     documents.filter((x) => x.expires_on === d).forEach((x) => out.push({ tip: 'doc', id: x.id, titlu: x.title }));
@@ -62,7 +65,7 @@ export default function Calendar({ hh, user, events, bills, documents, reminders
       </div>
       <div className="legenda cal-leg">
         <span><i className="d-ev" />{t('cal.leg_ev')}</span><span><i className="d-bill" />{t('cal.leg_bill')}</span>
-        <span><i className="d-doc" />{t('cal.leg_doc')}</span><span><i className="d-mem" />{t('cal.leg_mem')}</span>
+        <span><i className="d-doc" />{t('cal.leg_doc')}</span><span><i className="d-mem" />{t('cal.leg_mem')}</span><span><i className="d-sarb" />{t('cal.leg_sarb')}</span>
       </div>
 
       <div className="bar-top"><h2>{formatData(zi)}</h2><button className="plus" onClick={() => setArata(true)} aria-label={t('cal.adauga')}>+</button></div>
