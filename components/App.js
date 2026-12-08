@@ -202,7 +202,7 @@ function Main({ user }) {
   }, [incarcat, hh, recurring]);
 
   const toate = [...expenses, ...readings.map((r) => ({
-    id: 'r' + r.id, expense_date: r.period, amount: r.amount, label: utilities.find((u) => u.id === r.utility_id)?.name,
+    id: 'r' + r.id, expense_date: r.period, created_day: (r.created_at || '').slice(0, 10) || r.period, amount: r.amount, label: utilities.find((u) => u.id === r.utility_id)?.name,
   }))];
   const alerte = calculeazaAlerte({ reminders, utilities, bills, documents, events, budgets, cats, expenses, readings });
   async function faGata(id) { await supabase.from('reminders').update({ last_done: azi() }).eq('id', id); reload(); }
@@ -253,7 +253,7 @@ function Main({ user }) {
     : pagina === 'obiective' ? <Obiective hh={hh} user={user} goals={goals} expenses={expenses} cats={cats} reload={reload} setErr={setErr} anunta={anunta} />
     : pagina === 'recurente' ? <Recurente hh={hh} user={user} members={members} cats={cats} recurring={recurring} reload={reload} setErr={setErr} anunta={anunta} />
     : pagina === 'import' ? <ImportCsv hh={hh} user={user} cats={cats} expenses={expenses} incomes={incomes} reload={reload} setErr={setErr} anunta={anunta} />
-    : <Rapoarte expenses={expenses} incomes={incomes} readings={readings} utilities={utilities} cats={cats} />;
+    : <Rapoarte expenses={expenses} incomes={incomes} readings={readings} utilities={utilities} cats={cats} bills={bills} budgets={budgets} goals={goals} />;
 
   return (
     <div className={`shell${ascuns ? ' privat' : ''}`}>

@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { t, errMsg } from '@/lib/t';
 import { formatLei, azi } from '@/lib/format';
@@ -13,16 +13,20 @@ function analiza(text) {
   const suma = Number(m[0].replace(',', '.'));
   if (!(suma > 0)) return null;
   let desc = (text.slice(0, m.index) + ' ' + text.slice(m.index + m[0].length)).replace(/\b(lei|ron)\b/gi, '').replace(/^[\s+\-]+/, '').replace(/\s+/g, ' ').trim();
-  const venit = text.trim().startsWith('+') || /(salariu|venit|primit|incasat|încasat|bonus)/i.test(text);
+  const venit = text.trim().startsWith('+') || /(salariu|venit|primit|incasat|încasat|bonus|pensie|dividend|rambursare|restituire)/i.test(text);
   const g = REGULI.find(([, rx]) => rx.test(text + ' '));
   const catNume = venit ? (/salariu/i.test(text) ? 'Salariu' : 'Alte venituri') : g ? g[0] : 'Altele';
   if (!desc) desc = catNume;
   return { suma, desc: desc.charAt(0).toUpperCase() + desc.slice(1), venit, catNume };
 }
 
+const EXEMPLE = ['uber 25', 'Lidl 200', 'benzină 150', 'cafea 15', 'salariu 4500', 'Netflix 49', 'farmacie 80', 'chirie 1800', 'pizza 60', 'abonament sală 150', 'Kaufland 320', 'factură internet 70'];
+
 export default function AdaugaRapid({ hh, user, cats, reload, setErr, gata }) {
   const [text, setText] = useState('');
   const [catId, setCatId] = useState('');
+  const [ex, setEx] = useState(0);
+  useEffect(() => { const id = setInterval(() => setEx((x) => (x + 1) % EXEMPLE.length), 3200); return () => clearInterval(id); }, []);
   const a = analiza(text);
   const lista = cats.filter((c) => c.kind === (a?.venit ? 'income' : 'expense'));
   const cat = lista.find((c) => c.id === catId) || lista.find((c) => c.name === a?.catNume);
@@ -43,7 +47,10 @@ export default function AdaugaRapid({ hh, user, cats, reload, setErr, gata }) {
   return (
     <form className="rapid" onSubmit={salveaza}>
       <div className="rapid-row">
-        <input aria-label={t('rapid.titlu')} value={text} onChange={(e) => { setText(e.target.value); setCatId(''); }} placeholder={t('rapid.placeholder')} autoComplete="off" enterKeyHint="done" />
+        <div className="rapid-in">
+          <input aria-label={t('rapid.titlu')} value={text} onChange={(e) => { setText(e.target.value); setCatId(''); }} autoComplete="off" enterKeyHint="done" />
+          {!text && <span className="ph" key={ex} aria-hidden="true">{t('rapid.ex', { x: EXEMPLE[ex] })}</span>}
+        </div>
         <button className="go" disabled={!a} aria-label={t('rapid.adauga')}>→</button>
       </div>
       {a && (

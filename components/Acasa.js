@@ -1,49 +1,92 @@
 'use client';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { t } from '@/lib/t';
 import { formatLei, azi, lunaNume } from '@/lib/format';
 import { useCount, iconCat, culoareCat } from '@/lib/ui';
-import Casa3D from './Casa3D';
-import { ListaAlerte } from './Notificari';
 import { observatii } from '@/lib/observatii';
-import { rezumat, scor, prognoza } from '@/lib/analiza';
-import Poveste from './Poveste';
+import { scor, prognoza } from '@/lib/analiza';
+import Casa3D from './Casa3D';
+import Foaie from './Foaie';
+import { ListaAlerte } from './Notificari';
 import { CardScor, CardPrognoza } from './Analize';
+
+const PERIOADE = ['luna', 'prev', '30', 'an', 'tot'];
+const IMPLICIT = ['rapid', 'strip', 'alerte', 'observatii', 'scor', 'prognoza', 'categorii', 'evolutie', 'heat', 'bugete', 'obiective', 'scadente', 'casa'];
+const impl = () => IMPLICIT.map((id) => ({ id, hidden: false }));
 
 function momentZi() {
   const h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Europe/Bucharest' }).format(new Date())) % 24;
   return h >= 5 && h < 11 ? 'salut_dim' : h >= 11 && h < 18 ? 'salut_zi' : h >= 18 && h < 22 ? 'salut_seara' : 'salut_noapte';
 }
+function interval(p) {
+  const hoy = azi();
+  const [y, m] = hoy.split('-').map(Number);
+  const prima = (yy, mm) => new Date(Date.UTC(yy, mm - 1, 1)).toISOString().slice(0, 10);
+  const ultima = (yy, mm) => new Date(Date.UTC(yy, mm, 0)).toISOString().slice(0, 10);
+  if (p === 'prev') return [prima(y, m - 1), ultima(y, m - 1)];
+  if (p === '30') { const d = new Date(hoy + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - 29); return [d.toISOString().slice(0, 10), hoy]; }
+  if (p === 'an') return [`${y}-01-01`, `${y}-12-31`];
+  if (p === 'tot') return ['0000-01-01', '9999-12-31'];
+  return [prima(y, m), ultima(y, m)];
+}
+function citesteLay() {
+  try {
+    const v = JSON.parse(localStorage.getItem('home_layout'));
+    if (Array.isArray(v)) {
+      const ok = v.filter((x) => IMPLICIT.includes(x.id));
+      IMPLICIT.forEach((id) => { if (!ok.some((x) => x.id === id)) ok.push({ id, hidden: false }); });
+      return ok;
+    }
+  } catch (e) { /* ordinea implicită */ }
+  return impl();
+}
 
 export default function Acasa({ expenses, expenseRaw, incomes, bills, members, cats, budgets, utilities, readings, goals = [], recurring = [], user, alerte, deschide, faGata, toateAlertele, slot }) {
+  const [perioada, setPerioada] = useState(() => { try { const p = localStorage.getItem('perioada'); return PERIOADE.includes(p) ? p : 'luna'; } catch (e) { return 'luna'; } });
+  const [lay, setLay] = useState(() => (typeof window === 'undefined' ? impl() : citesteLay()));
+  const [fo, setFo] = useState(null);
+  const alegeP = (p) => { setPerioada(p); try { localStorage.setItem('perioada', p); } catch (e) { /* ignorat */ } };
+  const salveazaLay = (n) => { setLay(n); try { localStorage.setItem('home_layout', JSON.stringify(n)); } catch (e) { /* ignorat */ } };
+  const muta = (i, d) => { const n = [...lay]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; salveazaLay(n); };
+  const comuta = (i) => salveazaLay(lay.map((x, k) => (k === i ? { ...x, hidden: !x.hidden } : x)));
+
   const nume = (members.find((m) => m.user_id === user.id)?.name || '').split(' ')[0];
-  const acum = azi().slice(0, 7);
+  const azi_ = azi();
+  const acum = azi_.slice(0, 7);
   const [y, m] = acum.split('-').map(Number);
   const nZile = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const ziNr = Number(azi().slice(8, 10));
+  const ziNr = Number(azi_.slice(8, 10));
   const cheia = (i) => new Date(Date.UTC(y, m - 1 - i, 1)).toISOString().slice(0, 7);
   const luna = (e) => e.expense_date.slice(0, 7);
-  const serie = [5, 4, 3, 2, 1, 0].map((i) => {
-    const k = cheia(i);
-    return { k, v: expenses.filter((e) => luna(e) === k).reduce((s, e) => s + Number(e.amount), 0) };
-  });
+  const sumaLuna = (k) => expenses.filter((e) => luna(e) === k).reduce((s, e) => s + Number(e.amount), 0);
+  const serie = [5, 4, 3, 2, 1, 0].map((i) => ({ k: cheia(i), v: sumaLuna(cheia(i)) }));
   const curent = serie[5].v, trecut = serie[4].v;
   const dif = trecut > 0 ? Math.round(((curent - trecut) / trecut) * 100) : null;
   const max = Math.max(...serie.map((x) => x.v), 1);
-  const ven = incomes.filter((x) => x.income_date.slice(0, 7) === acum).reduce((s, x) => s + Number(x.amount), 0);
-  const ramas = ven - curent;
-  const estimare = (curent / Math.max(ziNr, 1)) * nZile;
-  const folosit = ven > 0 ? Math.round((curent / ven) * 100) : null;
-  const afis = useCount(ven > 0 ? ramas : curent);
 
-  const azi_ = azi();
+  // perioada aleasă (implicit luna curentă): cardul principal și categoriile
+  const [de, pana] = interval(perioada);
+  const inP = (d) => d >= de && d <= pana;
+  const exP = expenses.filter((e) => inP(e.expense_date));
+  const incP = incomes.filter((x) => inP(x.income_date));
+  const cheltP = exP.reduce((s, e) => s + Number(e.amount), 0);
+  const venP = incP.reduce((s, x) => s + Number(x.amount), 0);
+  const ramas = venP - cheltP;
+  const folosit = venP > 0 ? Math.round((cheltP / venP) * 100) : null;
+  const estimare = (curent / Math.max(ziNr, 1)) * nZile;
+  const afis = useCount(venP > 0 ? ramas : cheltP);
+  const prevK = cheia(1);
+  const etichetaP = perioada === 'luna' ? lunaNume(acum) : perioada === 'prev' ? lunaNume(prevK) : perioada === '30' ? t('home.et_30') : perioada === 'an' ? String(y) : t('home.et_tot');
+
+  // Azi / Săptămâna / Luna: toate tranzacțiile (inclusiv facturile și abonamentele, la ziua în care au fost adăugate)
   const dow = (new Date(azi_ + 'T00:00:00Z').getUTCDay() + 6) % 7;
   const luni = new Date(Date.UTC(+azi_.slice(0, 4), +azi_.slice(5, 7) - 1, +azi_.slice(8, 10) - dow)).toISOString().slice(0, 10);
-  const sAzi = expenseRaw.filter((e) => e.expense_date === azi_).reduce((s, e) => s + Number(e.amount), 0);
-  const sSapt = expenseRaw.filter((e) => e.expense_date >= luni && e.expense_date <= azi_).reduce((s, e) => s + Number(e.amount), 0);
+  const ziE = (e) => e.created_day || e.expense_date;
+  const sAzi = expenses.filter((e) => ziE(e) === azi_).reduce((s, e) => s + Number(e.amount), 0);
+  const sSapt = expenses.filter((e) => ziE(e) >= luni && ziE(e) <= azi_).reduce((s, e) => s + Number(e.amount), 0);
 
   const pe = {};
-  expenses.filter((e) => luna(e) === acum).forEach((e) => {
+  exP.forEach((e) => {
     const n = e.label || cats.find((c) => c.id === e.category_id)?.name || t('exp.fara_cat');
     pe[n] = (pe[n] || 0) + Number(e.amount);
   });
@@ -65,15 +108,10 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
   const totLim = bugAll.reduce((s, x) => s + x.limita, 0);
   const totBug = bugAll.reduce((s, x) => s + x.chelt, 0);
   const peZi = Math.max(totLim - totBug, 0) / Math.max(nZile - ziNr + 1, 1);
-  const sc = scor({ ven, curent, bills, budgets, cheltCat, goals });
-  const prog = ven > 0 ? prognoza({ ven, curent, ziNr, nZile, acum, bills, recurring }) : null;
-  const prevK = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
-  const lunaP = ziNr < 8 && rezumat({ expenses, incomes, cats, luna: prevK }).cheltuit > 0 ? prevK : acum;
-  const rz = rezumat({ expenses, incomes, cats, luna: lunaP });
   const obs = observatii({ expenses: expenseRaw, cats, incomes });
-  const [poveste, setPoveste] = useState(false);
-  const nepl = bills.filter((b) => !b.paid && b.amount != null && b.due_date.slice(0, 7) === acum).reduce((s, b) => s + Number(b.amount), 0);
-  const aziPoti = ven > 0 ? (ven - curent - nepl) / Math.max(nZile - ziNr + 1, 1) : null;
+  const venLuna = incomes.filter((x) => x.income_date.slice(0, 7) === acum).reduce((s, x) => s + Number(x.amount), 0);
+  const sc = scor({ ven: venLuna, curent, bills, budgets, cheltCat, goals });
+  const prog = venLuna > 0 ? prognoza({ ven: venLuna, curent, ziNr, nZile, acum, bills, recurring }) : null;
 
   const perZi = {};
   expenses.filter((e) => luna(e) === acum).forEach((e) => { perZi[e.expense_date] = (perZi[e.expense_date] || 0) + Number(e.amount); });
@@ -81,79 +119,51 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
   const offsL = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
   let cum = 0;
   const puncte = Array.from({ length: ziNr }, (_, i) => { cum += perZi[`${acum}-${String(i + 1).padStart(2, '0')}`] || 0; return cum; });
-  const spark = puncte.length > 1 && cum > 0 ? puncte.map((v, i) => `${(i / (puncte.length - 1)) * 100},${100 - (v / cum) * 90}`).join(' ') : null;
+  const spark = perioada === 'luna' && puncte.length > 1 && cum > 0 ? puncte.map((v, i) => `${(i / (puncte.length - 1)) * 100},${100 - (v / cum) * 90}`).join(' ') : null;
 
-  return (
-    <>
-      {nume && <p className="salut">{t('home.' + momentZi(), { nume })}</p>}
-      <section className="hero">
-        {spark && <svg className="spark" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points={`0,100 ${spark} 100,100`} fill="rgba(255,255,255,.3)" /><polyline points={spark} fill="none" stroke="#fff" strokeWidth="1.6" vectorEffect="non-scaling-stroke" /></svg>}
-        <p>{ven > 0 ? t('home.ramas') : t('home.luna')} · {lunaNume(acum)}</p>
-        <strong className={ven > 0 && ramas < 0 ? 'minus' : ''}>{formatLei(afis)}</strong>
-        {folosit !== null
-          ? <><span className="meter"><i style={{ width: `${Math.min(folosit, 100)}%` }} /></span><small className="hero-n">{t('home.folosit', { p: folosit })}</small></>
-          : <small className="hero-n">{t('home.fara_venit')}</small>}
-        {aziPoti !== null && <span className="chip azi-chip">{aziPoti > 0 ? t('home.azi_poti', { suma: formatLei(aziPoti) }) : t('home.depasit')}</span>}
-        <div className="hero-cols">
-          <div><small>{t('home.venituri_s')}</small><b>{formatLei(ven)}</b></div>
-          <div><small>{t('home.cheltuieli_s')}</small><b>{formatLei(curent)}</b></div>
-          <div><small>{t('home.estimare')}</small><b>{formatLei(estimare)}</b></div>
-        </div>
-      </section>
-
-      {slot}
-
+  const S = {
+    rapid: slot,
+    strip: (
       <div className="strip">
         <div><small>{t('home.azi')}</small><b>{formatLei(sAzi)}</b></div>
         <div><small>{t('home.saptamana')}</small><b>{formatLei(sSapt)}</b></div>
         <div><small>{t('home.luna_s')}</small><b>{formatLei(curent)}</b></div>
-      </div>
-
-      {rz.cheltuit > 0 && (
-        <button className="story-card" onClick={() => setPoveste(true)}>
-          <span className="cico">✨</span>
-          <span className="info"><b>{t('story.banner', { luna: lunaNume(lunaP) })}</b><small>{t('story.banner_sub')}</small></span>
-          <span className="chev">›</span>
-        </button>)}
-      {poveste && <Poveste r={rz} luna={lunaP} scor={sc.total} inchide={() => setPoveste(false)} />}
-
-      {alerte.length > 0 && (<>
-        <h2>{t('home.alerte')}{toateAlertele > alerte.length ? ` (${toateAlertele})` : ''}</h2>
-        <ListaAlerte lista={alerte} deschide={deschide} faGata={faGata} />
-      </>)}
-
-      {obs.length > 0 && (<>
-        <h2>{t('home.observatii')}</h2>
-        <ul className="card">{obs.map((o, i) => (
-          <li key={i} className="obs"><span className="cico sm">{o.ic}</span><span>{o.text}</span></li>))}</ul>
-      </>)}
-
-      <h2>{t('home.scor')}</h2>
-      <CardScor s={sc} />
-      {prog && (<><h2>{t('home.prognoza')}</h2><CardPrognoza prog={prog} /></>)}
-
+      </div>),
+    alerte: alerte.length > 0 ? (<>
+      <h2>{t('home.alerte')}{toateAlertele > alerte.length ? ` (${toateAlertele})` : ''}</h2>
+      <ListaAlerte lista={alerte} deschide={deschide} faGata={faGata} />
+    </>) : null,
+    observatii: obs.length > 0 ? (<>
+      <h2>{t('home.observatii')}</h2>
+      <ul className="card">{obs.map((o, i) => (
+        <li key={i} className="obs"><span className="cico sm">{o.ic}</span><span>{o.text}</span></li>))}</ul>
+    </>) : null,
+    scor: (<><h2>{t('home.scor')}</h2><CardScor s={sc} /></>),
+    prognoza: prog ? (<><h2>{t('home.prognoza')}</h2><CardPrognoza prog={prog} /></>) : null,
+    categorii: (<>
       <h2>{t('home.pe_categorii')}</h2>
-      {top.length && curent > 0 ? (
+      {top.length && cheltP > 0 ? (
         <div className="card cat2">
           <svg viewBox="0 0 100 100" className="donut" role="img" aria-label={t('home.pe_categorii')}>
             <circle cx="50" cy="50" r="40" fill="none" stroke="var(--line)" strokeWidth="12" />
             {top.map(([n, v]) => {
-              const len = (C * v) / curent;
+              const len = (C * v) / cheltP;
               const el = <circle key={n} cx="50" cy="50" r="40" fill="none" stroke={culoareCat(n)} strokeWidth="12" strokeDasharray={`${Math.max(len - 1, 0)} ${C - Math.max(len - 1, 0)}`} strokeDashoffset={-off} transform="rotate(-90 50 50)" />;
               off += len;
               return el;
             })}
-            <text x="50" y="49" textAnchor="middle" fontSize="11" fontWeight="800" fill="var(--ink)">{Math.round(curent).toLocaleString('ro-RO')}</text>
+            <text x="50" y="49" textAnchor="middle" fontSize="11" fontWeight="800" fill="var(--ink)">{Math.round(cheltP).toLocaleString('ro-RO')}</text>
             <text x="50" y="60" textAnchor="middle" fontSize="6.5" fill="var(--mut)">lei</text>
           </svg>
           <ul className="legend-l">{top.map(([n, v]) => (
             <li key={n}>
               <span className="row"><span className="cico sm" style={{ background: culoareCat(n) + '2E' }}>{iconCat(n)}</span><span className="nm">{n}</span></span>
-              <span className="sum">{formatLei(v)}<small>{Math.round((v / curent) * 100)}%</small></span>
+              <span className="sum">{formatLei(v)}<small>{Math.round((v / cheltP) * 100)}%</small></span>
             </li>))}</ul>
         </div>
       ) : <p className="muted">{t('home.fara_date')}</p>}
-
+    </>),
+    evolutie: (<>
       <div className="bar-top"><h2>{t('home.ultimele6')}</h2>
         {dif !== null && <span className={`chip ${dif > 0 ? 'up' : 'down'}`}>{dif > 0 ? '+' : ''}{dif}% {t('home.fata_de')}</span>}</div>
       <div className="card chart">
@@ -164,7 +174,8 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
             <span>{lunaNume(x.k, 'short')}</span>
           </div>))}
       </div>
-
+    </>),
+    heat: (<>
       <h2>{t('home.zile')}</h2>
       <div className="card heat">
         {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((z, i) => <span key={'h' + i} className="h">{z}</span>)}
@@ -175,45 +186,90 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
           return <span key={dd} className={`hc${dd === azi_ ? ' azi' : ''}${i + 1 > ziNr ? ' viit' : ''}`} style={v > 0 ? { background: `color-mix(in srgb,var(--a1) ${Math.round(24 + (v / maxZi) * 68)}%,var(--surf2))` } : undefined}>{i + 1}</span>;
         })}
       </div>
-
-      {bugAll.length > 0 && (<>
-        <h2>{t('home.bugete')}</h2>
-        <div className="card pad-card">
-          <p className="buget-zi">{t('home.buget_zi', { suma: formatLei(Math.max(totLim - totBug, 0)), zi: formatLei(peZi) })}</p>
-          <ul>{bugAll.slice(0, 4).map((x) => {
-            const r = x.chelt / x.limita;
-            return (
-              <li key={x.nume} className="col">
-                <span className="rowb"><span className="row"><span className="cico sm" style={{ background: culoareCat(x.nume) + '2E' }}>{iconCat(x.nume)}</span><span className="nm">{x.nume}</span></span>
-                  <span className="sum"><small>{formatLei(x.chelt)} / {formatLei(x.limita)}</small></span></span>
-                <span className={`prog ${r >= 1 ? 'bad' : r >= 0.8 ? 'warn' : ''}`}><i style={{ width: `${Math.min(r * 100, 100)}%` }} /></span>
-              </li>);
-          })}</ul>
-        </div>
-      </>)}
-
-      {goals.length > 0 && (<>
-        <h2>{t('home.obiective')}</h2>
-        <ul className="card">{goals.slice(0, 3).map((g) => {
-          const pr = Math.min(Number(g.saved) / Number(g.target), 1);
+    </>),
+    bugete: bugAll.length > 0 ? (<>
+      <h2>{t('home.bugete')}</h2>
+      <div className="card pad-card">
+        <p className="buget-zi">{t('home.buget_zi', { suma: formatLei(Math.max(totLim - totBug, 0)), zi: formatLei(peZi) })}</p>
+        <ul>{bugAll.slice(0, 4).map((x) => {
+          const r = x.chelt / x.limita;
           return (
-            <li key={g.id} className="col">
-              <span className="rowb"><span className="row"><span className="cico sm">{g.emoji}</span><span className="nm">{g.name}</span></span><span className="sum"><small>{Math.round(pr * 100)}%</small></span></span>
-              <span className="prog"><i style={{ width: `${pr * 100}%` }} /></span>
+            <li key={x.nume} className="col">
+              <span className="rowb"><span className="row"><span className="cico sm" style={{ background: culoareCat(x.nume) + '2E' }}>{iconCat(x.nume)}</span><span className="nm">{x.nume}</span></span>
+                <span className="sum"><small>{formatLei(x.chelt)} / {formatLei(x.limita)}</small></span></span>
+              <span className={`prog ${r >= 1 ? 'bad' : r >= 0.8 ? 'warn' : ''}`}><i style={{ width: `${Math.min(r * 100, 100)}%` }} /></span>
             </li>);
         })}</ul>
-      </>)}
-
+      </div>
+    </>) : null,
+    obiective: goals.length > 0 ? (<>
+      <h2>{t('home.obiective')}</h2>
+      <ul className="card">{goals.slice(0, 3).map((g) => {
+        const pr = Math.min(Number(g.saved) / Number(g.target), 1);
+        return (
+          <li key={g.id} className="col">
+            <span className="rowb"><span className="row"><span className="cico sm">{g.emoji}</span><span className="nm">{g.name}</span></span><span className="sum"><small>{Math.round(pr * 100)}%</small></span></span>
+            <span className="prog"><i style={{ width: `${pr * 100}%` }} /></span>
+          </li>);
+      })}</ul>
+    </>) : null,
+    scadente: (<>
       <h2>{t('home.urmatoarele')}</h2>
       {urm.length ? (
         <ul className="card">{urm.map((b) => (
           <li key={b.id}>
-            <span className="row"><span className={`datec ${b.due_date < azi() ? 'late' : ''}`}><b>{b.due_date.slice(8, 10)}</b>{lunaNume(b.due_date.slice(0, 7), 'short')}</span><span className="nm">{b.title}</span></span>
+            <span className="row"><span className={`datec ${b.due_date < azi_ ? 'late' : ''}`}><b>{b.due_date.slice(8, 10)}</b>{lunaNume(b.due_date.slice(0, 7), 'short')}</span><span className="nm">{b.title}</span></span>
             <span className="sum">{b.amount != null ? formatLei(b.amount) : ''}</span>
           </li>))}</ul>
       ) : <p className="muted">{t('home.nicio')}</p>}
+    </>),
+    casa: <Casa3D valori={valori} />,
+  };
 
-      <Casa3D valori={valori} />
+  return (
+    <>
+      {nume && <p className="salut">{t('home.' + momentZi(), { nume })}</p>}
+      <div className="home-ctl">
+        <button className="pill" onClick={() => setFo('per')} aria-label={t('home.perioada')}><span>{t('home.per_' + perioada)}</span><span>▾</span></button>
+        <button className="ib" onClick={() => setFo('lay')} aria-label={t('home.personalizeaza')}>⚙</button>
+      </div>
+
+      <section className="hero">
+        {spark && <svg className="spark" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points={`0,100 ${spark} 100,100`} fill="rgba(255,255,255,.3)" /><polyline points={spark} fill="none" stroke="#fff" strokeWidth="1.6" vectorEffect="non-scaling-stroke" /></svg>}
+        <p>{venP > 0 ? t('home.rest') : t('home.cheltuit_p')} · {etichetaP}</p>
+        <strong className={venP > 0 && ramas < 0 ? 'minus' : ''}>{formatLei(afis)}</strong>
+        {folosit !== null
+          ? <><span className="meter"><i style={{ width: `${Math.min(folosit, 100)}%` }} /></span><small className="hero-n">{t('home.folosit', { p: folosit })}</small></>
+          : <small className="hero-n">{t('home.fara_venit')}</small>}
+        <div className="hero-cols">
+          <div><small>{t('home.venituri_s')}</small><b>{formatLei(venP)}</b></div>
+          <div><small>{t('home.cheltuieli_s')}</small><b>{formatLei(cheltP)}</b></div>
+          {perioada === 'luna'
+            ? <div><small>{t('home.estimare')}</small><b>{formatLei(estimare)}</b></div>
+            : <div><small>{t('home.nr_tranz')}</small><b>{exP.length + incP.length}</b></div>}
+        </div>
+      </section>
+
+      {lay.map((x) => (x.hidden ? null : <Fragment key={x.id}>{S[x.id]}</Fragment>))}
+
+      <Foaie deschis={fo === 'per'} titlu={t('home.perioada')} inchide={() => setFo(null)}>
+        <ul className="card">{PERIOADE.map((p) => (
+          <li key={p}><button className="rand" onClick={() => { alegeP(p); setFo(null); }}>
+            <span className="info"><b>{t('home.per_' + p)}</b></span>{perioada === p && <span className="pos">✓</span>}</button></li>))}</ul>
+      </Foaie>
+      <Foaie deschis={fo === 'lay'} titlu={t('home.personalizeaza')} inchide={() => setFo(null)}>
+        <p className="muted">{t('home.pers_ajutor')}</p>
+        <ul className="card lay">{lay.map((x, i) => (
+          <li key={x.id} style={x.hidden ? { opacity: 0.55 } : null}>
+            <span className="nm">{t('home.sec_' + x.id)}</span>
+            <span className="lay-b">
+              <button className="ghost mini" disabled={i === 0} onClick={() => muta(i, -1)} aria-label="↑">↑</button>
+              <button className="ghost mini" disabled={i === lay.length - 1} onClick={() => muta(i, 1)} aria-label="↓">↓</button>
+              <button className={x.hidden ? 'mini' : 'ghost mini'} onClick={() => comuta(i)} aria-label={x.hidden ? t('home.arata') : t('home.ascunde')}>{x.hidden ? '🙈' : '👁'}</button>
+            </span>
+          </li>))}</ul>
+        <button className="ghost" onClick={() => salveazaLay(impl())}>{t('home.reseteaza')}</button>
+      </Foaie>
     </>
   );
 }

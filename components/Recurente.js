@@ -47,7 +47,7 @@ export default function Recurente({ hh, user, members, cats, recurring, reload, 
               <span className="info"><b>{r.description}</b><small>{t('rec.pe_luna', { zi: r.day_of_month })}</small></span>
               <span className={`sum ${r.kind === 'income' ? 'pos' : ''}`}>{r.kind === 'income' ? '+' : '−'}{formatLei(r.amount)}</span>
             </button>
-            <div className="rec-act"><button className={r.active ? 'ghost mini' : 'mini'} onClick={() => comuta(r)}>{r.active ? t('rec.activ') : t('rec.oprita')}</button></div>
+            <div className="rec-act"><button className="ghost mini" onClick={() => edit(r)}>{t('common.modifica')}</button><button className={r.active ? 'ghost mini' : 'mini'} onClick={() => comuta(r)}>{r.active ? t('rec.activ') : t('rec.oprita')}</button></div>
           </li>))}</ul>
       ) : <Gol ic="🔁" titlu={t('gol.recurente.t')} text={t('gol.recurente.d')} buton={t('gol.recurente.b')} onClick={() => setArata(true)} />}
 

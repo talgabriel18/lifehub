@@ -2,12 +2,13 @@
 import { useState } from 'react';
 import { t } from '@/lib/t';
 import { formatLei, formatData, azi } from '@/lib/format';
+import { Pescurt } from './Analize';
 
 const cheie = (i) => `${Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`;
 const luna = (k, lung) => new Intl.DateTimeFormat('ro-RO', { month: lung, timeZone: 'UTC' }).format(new Date(k + '-01T00:00:00Z')).replace('.', '');
 const fmt = (n) => Number(n).toFixed(2).replace('.', ',');
 
-export default function Rapoarte({ expenses, incomes, readings, utilities, cats }) {
+export default function Rapoarte({ expenses, incomes, readings, utilities, cats, bills = [], budgets = [], goals = [] }) {
   const [mod, setMod] = useState('luna');
   const [off, setOff] = useState(0);
   const acum = azi();
@@ -62,6 +63,7 @@ export default function Rapoarte({ expenses, incomes, readings, utilities, cats 
   return (
     <>
       <h2 className="only-print">{t('rap.titlu_print')} · {titlu}</h2>
+      <div className="no-print"><Pescurt expenses={[...expenses, ...readings.map((r) => ({ expense_date: r.period, amount: r.amount, label: utilities.find((u) => u.id === r.utility_id)?.name }))]} incomes={incomes} cats={cats} bills={bills} budgets={budgets} goals={goals} /></div>
       <div className="seg">
         {['luna', 'semestru', 'an'].map((k) => <button key={k} className={mod === k ? 'on' : ''} onClick={() => { setMod(k); setOff(0); }}>{t('rap.' + k)}</button>)}
       </div>

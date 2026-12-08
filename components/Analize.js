@@ -1,7 +1,9 @@
 'use client';
 import { useState } from 'react';
 import { t } from '@/lib/t';
-import { formatLei, azi } from '@/lib/format';
+import { formatLei, azi, lunaNume } from '@/lib/format';
+import { rezumat, scor } from '@/lib/analiza';
+import Poveste from './Poveste';
 
 export function CardScor({ s }) {
   const C = 2 * Math.PI * 40;
@@ -64,5 +66,32 @@ export function Simulator({ expenses, cats, goals }) {
       <b>{t('sim.rezultat', { luna: formatLei(luna), an: formatLei(luna * 12) })}</b>
       {luniPanaLa ? <small>{t('sim.obiectiv', { nume: tinta.name, n: luniPanaLa })}</small> : null}
     </div>
+  );
+}
+
+// „Luna pe scurt”: rezumat în câteva ecrane, care se schimbă singure
+export function Pescurt({ expenses, incomes, cats, bills, budgets, goals }) {
+  const [deschis, setDeschis] = useState(false);
+  const hoy = azi();
+  const acum = hoy.slice(0, 7);
+  const [y, m] = acum.split('-').map(Number);
+  const prevK = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
+  const luna = Number(hoy.slice(8, 10)) < 8 && rezumat({ expenses, incomes, cats, luna: prevK }).cheltuit > 0 ? prevK : acum;
+  const rz = rezumat({ expenses, incomes, cats, luna });
+  if (!(rz.cheltuit > 0)) return null;
+  const cheltCat = {};
+  expenses.filter((e) => e.category_id && e.expense_date.slice(0, 7) === acum).forEach((e) => { cheltCat[e.category_id] = (cheltCat[e.category_id] || 0) + Number(e.amount); });
+  const curent = expenses.filter((e) => e.expense_date.slice(0, 7) === acum).reduce((s, e) => s + Number(e.amount), 0);
+  const ven = incomes.filter((x) => x.income_date.slice(0, 7) === acum).reduce((s, x) => s + Number(x.amount), 0);
+  const sc = scor({ ven, curent, bills, budgets, cheltCat, goals });
+  return (
+    <>
+      <button className="story-card" onClick={() => setDeschis(true)}>
+        <span className="cico">🎞️</span>
+        <span className="info"><b>{t('story.banner')}</b><small>{t('story.banner_sub', { luna: lunaNume(luna) })}</small></span>
+        <span className="chev">›</span>
+      </button>
+      {deschis && <Poveste r={rz} luna={luna} scor={sc.total} inchide={() => setDeschis(false)} />}
+    </>
   );
 }
