@@ -18,14 +18,11 @@ export default {
     "plus": "Adaugă"
   },
   "common": {
-    "se_incarca": "Se încarcă…",
     "adauga": "Adaugă",
     "sterge": "Șterge",
     "iesire": "Ieși din cont",
     "gol": "Nimic aici încă.",
-    "inchide": "Închide",
     "salveaza": "Salvează",
-    "anuleaza": "Anulează",
     "modifica": "Modifică",
     "cauta": "Caută…",
     "astazi": "Astăzi",
@@ -77,7 +74,11 @@ export default {
     "salut_zi": "Bună ziua, {nume}",
     "salut_seara": "Bună seara, {nume}",
     "salut_noapte": "Noapte bună, {nume}",
-    "zile": "Zilele lunii"
+    "zile": "Zilele lunii",
+    "azi_poti": "Azi poți cheltui ≈ {suma}",
+    "depasit": "Ai depășit disponibilul lunii",
+    "scor": "Starea ta financiară",
+    "prognoza": "Prognoza lunii"
   },
   "exp": {
     "descriere": "Descriere",
@@ -106,8 +107,6 @@ export default {
     "pe_luna_an": "{x} pe lună · {y} pe an"
   },
   "members": {
-    "titlu": "Membri",
-    "solduri": "Solduri",
     "primeste": "primește",
     "datoreaza": "datorează",
     "la_zi": "la zi",
@@ -138,7 +137,6 @@ export default {
     "rapoarte": "Rapoarte"
   },
   "memento": {
-    "titlu": "Mementouri",
     "gata": "Gata",
     "deschide": "Deschide",
     "tip_meter": "Citește contorul",
@@ -151,49 +149,24 @@ export default {
     "intrebare_custom": ""
   },
   "util": {
-    "tip": {
-      "apa": "Apă și canal",
-      "electricitate": "Electricitate",
-      "gaze": "Gaze naturale",
-      "internet_tv": "Internet și TV",
-      "telefonie": "Telefonie",
-      "intretinere": "Întreținere",
-      "salubritate": "Salubritate",
-      "altele": "Altele"
-    },
-    "toate": "Toate",
-    "adauga": "Adaugă o utilitate",
+    "tip": {},
     "tip_label": "Tip",
-    "nume": "Denumire",
-    "unitate": "Unitate de măsură",
     "pret": "Preț (lei)",
     "taxa": "Taxă fixă lunară (lei)",
-    "taxa_fix": "Sumă lunară fixă (lei)",
-    "tva": "TVA (%)",
-    "tva_ajutor": "Lasă 0 dacă prețul include deja TVA.",
-    "contor": "Serie contor (opțional)",
     "salveaza": "Salvează",
-    "gol": "Nu ai nicio utilitate încă. Adaug-o pe prima.",
-    "fara_citiri": "Nicio citire încă",
     "fata_de_prev": "față de luna anterioară",
     "consum_mediu": "Consum mediu",
     "estimare": "Estimare luna aceasta",
     "pret_actual": "Prețul actual",
     "actualizeaza_pret": "Actualizează prețul",
     "pret_aplicat": "Noul preț se aplică și facturilor neplătite.",
-    "citire": "Adaugă o citire",
     "luna": "Luna",
-    "index": "Index contor",
-    "consum": "Consum",
-    "total": "Total factură",
-    "salveaza_citire": "Salvează citirea",
     "istoric": "Istoric",
     "platita": "Plătită",
     "marcheaza": "Marchează plătită",
     "pret_modificat": "preț modificat",
     "eroare_consum": "Introdu indexul (dacă există o citire anterioară) sau consumul.",
-    "sterge_util": "Șterge utilitatea",
-    "confirma_sterge": "Ștergi utilitatea și tot istoricul ei?",
+    "confirma_sterge": "Ștergi această secțiune și tot istoricul ei?",
     "mementouri": "Mementouri",
     "memento_tip": "Ce să-ți amintesc",
     "memento_zi": "În ziua (1–28)",
@@ -201,7 +174,33 @@ export default {
     "memento_adauga": "Adaugă memento",
     "ziua_n": "în fiecare lună, ziua {zi}",
     "fara_memento": "Niciun memento.",
-    "evolutie": "Evoluția facturii"
+    "evolutie": "Evoluția facturii",
+    "sec": {
+      "electricitate": "Electricitate",
+      "apa": "Apă",
+      "gaze": "Gaze",
+      "internet_tv": "Internet + TV",
+      "altele": "Abonamente"
+    },
+    "setup_m": "Introdu prețul pe {unit} din ultima ta factură. Apoi scrii doar consumul și calculez eu totalul facturii.",
+    "setup_f": "Introdu prețul fix lunar. Îl adaug eu automat în fiecare lună.",
+    "pret_lunar": "Preț lunar (lei)",
+    "eroare_pret": "Introdu un preț mai mare decât 0.",
+    "calc": "Calculează factura",
+    "consum_q": "Câți {unit} ai consumat?",
+    "index_alt": "Sau indexul contorului (opțional)",
+    "total_factura": "Total factură",
+    "salveaza_factura": "Salvează factura",
+    "pret_curent": "Preț: {pret}",
+    "schimba": "Schimbă",
+    "auto_lunar": "Se adaugă automat în fiecare lună: {suma}",
+    "sterge_config": "Șterge această secțiune",
+    "abon_total_t": "Total abonamente",
+    "abon_total": "{luna} pe lună · {an} pe an",
+    "abon_lunar": "în fiecare lună",
+    "abon_nou": "Abonament nou",
+    "abon_edit": "Modifică abonamentul",
+    "abon_nume": "Nume (ex. Netflix)"
   },
   "rap": {
     "luna": "Lună",
@@ -293,13 +292,13 @@ export default {
     "ev_azi": "Azi",
     "ev_maine": "Mâine",
     "buget_depasit": "Buget depășit: {suma} din {limita}",
-    "buget_aproape": "Ai folosit {p}% din buget"
+    "buget_aproape": "Ai folosit {p}% din buget",
+    "pret": "Prețul s-a schimbat: {a} → {b} lei/{unit} ({p}%)"
   },
   "tr": {
     "adauga_chelt": "Adaugă cheltuiala",
     "adauga_venit": "Adaugă venitul",
     "salveaza": "Salvează modificările",
-    "luna": "Luna",
     "cauta": "Caută după descriere",
     "total_luna": "Total pe lună",
     "editeaza": "Modifică înregistrarea"
@@ -338,7 +337,6 @@ export default {
     "expirat": "Expirat de {n}",
     "expira_in": "Expiră în {n}",
     "toate": "Toate",
-    "gol": "Nu ai niciun document încă. Încarcă primul act.",
     "prea_mare": "Fișierul depășește 15 MB.",
     "confirma_sterge": "Ștergi documentul definitiv?"
   },
@@ -351,7 +349,8 @@ export default {
     "leg_bill": "Scadențe",
     "leg_doc": "Expirări acte",
     "leg_mem": "Mementouri",
-    "ev_nou": "Eveniment nou"
+    "ev_nou": "Eveniment nou",
+    "leg_sarb": "Sărbători legale"
   },
   "onb": {
     "titlu1": "Bine ai venit în LifeHub365",
@@ -392,7 +391,6 @@ export default {
   "rapid": {
     "titlu": "Adăugare rapidă",
     "placeholder": "Ex.: cafea 15  ·  +salariu 4500",
-    "ajutor": "Scrie ce ai cumpărat și suma; aleg eu categoria. Cu + în față, e venit.",
     "adauga": "Adaugă"
   },
   "obs": {
@@ -401,7 +399,9 @@ export default {
     "scade": "Ai redus cheltuielile la {cat} cu {p}% față de luna trecută",
     "mare": "Cea mai mare cheltuială: {desc}, {suma}",
     "fara_zile": "{n} fără cheltuieli luna aceasta",
-    "economii": "Economisești {p}% din venituri luna aceasta"
+    "economii": "Economisești {p}% din venituri luna aceasta",
+    "ritm_mic": "Cheltuiești cu {p}% mai puțin decât în aceeași perioadă a lunii trecute",
+    "ritm_mare": "Cheltuiești cu {p}% mai mult decât în aceeași perioadă a lunii trecute"
   },
   "gol": {
     "cheltuieli": {
@@ -438,6 +438,11 @@ export default {
       "t": "Nicio tranzacție recurentă",
       "d": "Adaugă salariul, chiria sau abonamentele și le înregistrez eu în fiecare lună.",
       "b": "Adaugă o tranzacție recurentă"
+    },
+    "abonamente": {
+      "t": "Niciun abonament încă",
+      "d": "Adaugă Netflix, Spotify, sala de sport sau orice altceva plătești lunar, la preț fix.",
+      "b": "Adaugă un abonament"
     }
   },
   "toast": {
@@ -502,5 +507,53 @@ export default {
     "gata": "Am importat {n} înregistrări",
     "fara_desc": "Fără descriere",
     "previzualizare": "Previzualizare"
+  },
+  "story": {
+    "intro": "Povestea lunii {luna}",
+    "intro_sub": "Un rezumat rapid, în câteva atingeri.",
+    "cheltuit": "Ai cheltuit",
+    "mai_putin": "cu {p}% mai puțin decât luna trecută",
+    "mai_mult": "cu {p}% mai mult decât luna trecută",
+    "top": "Cea mai mare categorie",
+    "din_total": "{p}% din cheltuieli",
+    "zi_scumpa": "Cea mai scumpă zi",
+    "fara_zile": "Și {n} fără nicio cheltuială",
+    "rata": "Ai economisit {p}% din venituri",
+    "medie": "În medie, cheltuiești pe zi",
+    "scor": "Scorul tău financiar",
+    "distribuie": "Distribuie",
+    "inchide": "Închide",
+    "share": "Luna {luna} cu LifeHub365: am cheltuit {suma}. Scor financiar: {scor}/100.",
+    "banner": "Povestea lunii {luna}",
+    "banner_sub": "Un rezumat rapid, ca o poveste"
+  },
+  "scor": {
+    "titlu": "Scor financiar",
+    "exc": "Excelent",
+    "bine": "Foarte bine",
+    "mediu": "Se poate mai bine",
+    "atentie": "Atenție",
+    "sfat_eco": "Încearcă să pui deoparte măcar 20% din venituri.",
+    "sfat_bug": "Unele bugete sunt depășite; verifică categoriile din roșu.",
+    "sfat_sca": "Ai scadențe restante; plătește-le ca să-ți crești scorul.",
+    "sfat_ob": "Pune bani în obiective ca să avansezi.",
+    "p_eco": "Economisire",
+    "p_bug": "Bugete",
+    "p_sca": "Scadențe",
+    "p_ob": "Obiective"
+  },
+  "prog": {
+    "titlu": "Prognoza lunii",
+    "ajutor": "Estimare din ritmul tău de cheltuieli, scadențele rămase și tranzacțiile recurente.",
+    "final": "La final de lună: {suma}",
+    "sub_zero": "Atenție: pe {zi} soldul poate scădea la {suma}"
+  },
+  "sim": {
+    "titlu": "Ce-ar fi dacă?",
+    "ajutor": "Alege o categorie și cu cât ai reduce cheltuielile. Calculez din media ultimelor 3 luni.",
+    "procent": "Reduc cu {p}%",
+    "rezultat": "Economisești ≈ {luna} pe lună, adică {an} pe an.",
+    "obiectiv": "Ai atinge „{nume}” în {n} luni.",
+    "fara_date": "Nu ai încă destule cheltuieli pe categorii ca să fac simularea."
   }
 };
