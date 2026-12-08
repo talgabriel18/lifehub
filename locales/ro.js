@@ -44,7 +44,6 @@ export default {
     "acord": "Sunt de acord cu Termenii și condițiile (le găsești în Cont)."
   },
   "home": {
-    "luna": "Cheltuit luna aceasta",
     "urmatoarele": "Scadențe următoare",
     "nicio": "Nicio scadență neplătită.",
     "salut": "Bună, {nume}",
@@ -55,7 +54,6 @@ export default {
     "luna_trecuta": "Luna trecută",
     "fara_date": "Adaugă prima cheltuială ca să vezi statisticile.",
     "venituri": "Venituri luna aceasta",
-    "ramas": "Rămas luna aceasta",
     "bugete": "Bugete",
     "alerte": "De rezolvat",
     "venituri_s": "Venituri",
@@ -75,10 +73,37 @@ export default {
     "salut_seara": "Bună seara, {nume}",
     "salut_noapte": "Noapte bună, {nume}",
     "zile": "Zilele lunii",
-    "azi_poti": "Azi poți cheltui ≈ {suma}",
-    "depasit": "Ai depășit disponibilul lunii",
     "scor": "Starea ta financiară",
-    "prognoza": "Prognoza lunii"
+    "prognoza": "Prognoza lunii",
+    "rest": "Rămas",
+    "cheltuit_p": "Cheltuit",
+    "nr_tranz": "Tranzacții",
+    "per_luna": "Luna aceasta",
+    "per_prev": "Luna trecută",
+    "per_30": "Ultimele 30 de zile",
+    "per_an": "Anul acesta",
+    "per_tot": "Tot timpul",
+    "et_30": "ultimele 30 de zile",
+    "et_tot": "tot timpul",
+    "perioada": "Perioada afișată",
+    "personalizeaza": "Personalizează ecranul",
+    "pers_ajutor": "Mută secțiunile cu săgețile sau ascunde-le. Se salvează pe acest telefon.",
+    "arata": "Arată",
+    "ascunde": "Ascunde",
+    "reseteaza": "Revino la ordinea inițială",
+    "sec_rapid": "Adăugare rapidă",
+    "sec_strip": "Azi · Săptămâna · Luna",
+    "sec_alerte": "De rezolvat",
+    "sec_observatii": "Observații",
+    "sec_scor": "Starea ta financiară",
+    "sec_prognoza": "Prognoza lunii",
+    "sec_categorii": "Pe categorii",
+    "sec_evolutie": "Ultimele 6 luni",
+    "sec_heat": "Zilele lunii",
+    "sec_bugete": "Bugete",
+    "sec_obiective": "Obiective",
+    "sec_scadente": "Scadențe următoare",
+    "sec_casa": "Casa ta"
   },
   "exp": {
     "descriere": "Descriere",
@@ -390,8 +415,8 @@ export default {
   },
   "rapid": {
     "titlu": "Adăugare rapidă",
-    "placeholder": "Ex.: cafea 15  ·  +salariu 4500",
-    "adauga": "Adaugă"
+    "adauga": "Adaugă",
+    "ex": "Ex.: {x}"
   },
   "obs": {
     "top": "Cea mai mare categorie luna aceasta: {cat} ({suma})",
@@ -509,7 +534,7 @@ export default {
     "previzualizare": "Previzualizare"
   },
   "story": {
-    "intro": "Povestea lunii {luna}",
+    "intro": "Luna {luna} pe scurt",
     "intro_sub": "Un rezumat rapid, în câteva atingeri.",
     "cheltuit": "Ai cheltuit",
     "mai_putin": "cu {p}% mai puțin decât luna trecută",
@@ -524,8 +549,8 @@ export default {
     "distribuie": "Distribuie",
     "inchide": "Închide",
     "share": "Luna {luna} cu LifeHub365: am cheltuit {suma}. Scor financiar: {scor}/100.",
-    "banner": "Povestea lunii {luna}",
-    "banner_sub": "Un rezumat rapid, ca o poveste"
+    "banner": "Luna pe scurt",
+    "banner_sub": "Rezumatul lunii {luna}, în câteva atingeri"
   },
   "scor": {
     "titlu": "Scor financiar",
