@@ -210,8 +210,8 @@ button.story-b{pointer-events:auto;margin-top:1rem;background:#fff;color:#1E1B4B
 .confetti i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:cade linear both}@keyframes cade{to{transform:translateY(105vh) rotate(560deg)}}
 
 /* ===== Utilități: 5 secțiuni ===== */
-.sec-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem;margin:.2rem 0 1.1rem}
-.sec-tabs button{display:grid;justify-items:center;gap:.3rem;padding:.75rem .1rem;min-height:0;border-radius:18px;background:var(--surf);color:var(--mut);border:1px solid var(--bord);box-shadow:none;font-size:.64rem;font-weight:700;line-height:1.15;text-align:center;letter-spacing:0}
+.sec-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin:.2rem 0 1.1rem}
+.sec-tabs button{display:grid;justify-items:center;gap:.3rem;padding:.75rem .1rem;min-height:0;border-radius:18px;background:var(--surf);color:var(--mut);border:1px solid var(--bord);box-shadow:none;font-size:.7rem;font-weight:700;line-height:1.15;text-align:center;letter-spacing:0}
 .sec-tabs button span{font-size:1.45rem;line-height:1}.sec-tabs button.on{background:var(--btnbg);color:var(--btnink);border-color:transparent}
 .pretpill{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin-top:1rem;padding:.55rem .6rem .55rem 1rem;border-radius:16px;background:rgba(255,255,255,.14);font-weight:700;font-size:.9rem}
 .pretpill .mini{background:#fff;color:#0E2547;box-shadow:none}
@@ -231,3 +231,12 @@ button.story-b{pointer-events:auto;margin-top:1rem;background:#fff;color:#1E1B4B
 @keyframes ph{0%{opacity:0;transform:translateY(7px)}12%,86%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-7px)}}
 
 .lay .nm{white-space:normal}.lay-b .mini{min-width:42px;padding:.45rem .6rem}
+
+.legend-l .rand .row{flex:1}.legend-l li{padding:0}.legend-l .rand{padding:.6rem 0}
+.print-area{display:none}
+.rap-t{width:100%;border-collapse:collapse}.rap-t th,.rap-t td{border:1px solid #999;padding:6px 8px;text-align:right}.rap-t th:first-child,.rap-t td:first-child{text-align:left}
+@media print{
+  body.print-raport .shell main>*:not(.print-area){display:none!important}
+  body.print-raport .print-area{display:block!important;color:#000}
+  body.print-raport .print-area h2{color:#000}
+}
