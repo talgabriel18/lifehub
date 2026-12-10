@@ -2,18 +2,14 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { t, errMsg } from '@/lib/t';
-import { formatLei, azi, num, lunaNume } from '@/lib/format';
+import { formatLei, azi, num, lunaNume, fmtN, descarcaCSV } from '@/lib/format';
 import Foaie from './Foaie';
-import Gol from './Stari';
 
-// Exact 5 secțiuni: Electricitate, Apă, Gaze (cu preț pe unitate), Internet + TV și Abonamente (preț fix)
-const SEC = { electricitate: { ic: '⚡', unit: 'kWh' }, apa: { ic: '💧', unit: 'm³' }, gaze: { ic: '🔥', unit: 'm³' }, internet_tv: { ic: '📡' }, altele: { ic: '🔁' } };
-const PROPRII = ['electricitate', 'apa', 'gaze', 'internet_tv'];
-const sectiuneaLui = (u) => (PROPRII.includes(u.kind) ? u.kind : 'altele');   // orice altceva intră la Abonamente
+// 4 secțiuni: Electricitate, Apă, Gaze (preț pe unitate) și Internet + TV (preț fix)
+const SEC = { electricitate: { ic: '⚡', unit: 'kWh' }, apa: { ic: '💧', unit: 'm³' }, gaze: { ic: '🔥', unit: 'm³' }, internet_tv: { ic: '📡' } };
 const total = (c, p, f, v) => Math.round((num(c) * num(p) + num(f)) * (1 + num(v) / 100) * 100) / 100;
 const luna = (d) => new Intl.DateTimeFormat('ro-RO', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(d.slice(0, 7) + '-01T00:00:00Z'));
 const pretTxt = (v) => Number(v).toFixed(2).replace('.', ',');
-const iconAbon = (n) => (/netflix|hbo|disney|prime|youtube|max/i.test(n) ? '🎬' : /spotify|deezer|apple music|tidal/i.test(n) ? '🎵' : /icloud|google|dropbox|drive|onedrive/i.test(n) ? '☁️' : /sala|gym|fitness|world class/i.test(n) ? '🏋️' : /telefon|orange|vodafone|digi|telekom|cosmote/i.test(n) ? '📱' : '🔁');
 
 // prima factură a lunii pentru o utilitate cu preț fix
 async function lunaFixa(hh, id, fee, vat = 0) {
@@ -23,18 +19,15 @@ async function lunaFixa(hh, id, fee, vat = 0) {
 }
 
 export default function Utilitati({ hh, user, utilities, readings, reminders, reload, setErr, sel, anunta }) {
-  const deLa = utilities.find((u) => u.id === sel);
-  const [sec, setSec] = useState(deLa ? sectiuneaLui(deLa) : 'electricitate');
-  const comune = { hh, user, reload, setErr, anunta };
+  const deLa = utilities.find((x) => x.id === sel);
+  const [sec, setSec] = useState(deLa && SEC[deLa.kind] ? deLa.kind : 'electricitate');
   return (
     <>
       <div className="sec-tabs">
         {Object.keys(SEC).map((k) => (
           <button key={k} className={sec === k ? 'on' : ''} onClick={() => setSec(k)}><span>{SEC[k].ic}</span>{t('util.sec.' + k)}</button>))}
       </div>
-      {sec === 'altele'
-        ? <Abonamente lista={utilities.filter((u) => sectiuneaLui(u) === 'altele')} {...comune} />
-        : <Sectiune key={sec} kind={sec} u={utilities.find((u) => u.kind === sec)} readings={readings} reminders={reminders} {...comune} />}
+      <Sectiune key={sec} kind={sec} u={utilities.find((x) => x.kind === sec)} readings={readings} reminders={reminders} hh={hh} user={user} reload={reload} setErr={setErr} anunta={anunta} />
     </>
   );
 }
@@ -82,7 +75,7 @@ function Setup({ kind, u, hh, user, reload, setErr, anunta }) {
 }
 
 function Detaliu({ u, hh, readings, reminders, reload, setErr, anunta }) {
-  const sec = sectiuneaLui(u);
+  const sec = u.kind;
   const metrat = !!u.unit;
   const ult = readings[0], prec = readings[1];
   const dif = ult && prec && Number(prec.amount) > 0 ? Math.round(((ult.amount - prec.amount) / prec.amount) * 100) : null;
@@ -96,6 +89,27 @@ function Detaliu({ u, hh, readings, reminders, reload, setErr, anunta }) {
   const [m, setM] = useState({ kind: 'meter', day: '25', title: '' });
   const [fo, setFo] = useState(null);
   const toast = () => { if (anunta) anunta(t('toast.salvat')); };
+
+  // raport pe utilitate (electricitate, apă, gaze)
+  const [perR, setPerR] = useState('12');
+  const acumR = azi().slice(0, 7);
+  const dinLuna = perR === 'tot' ? '0000-00' : perR === 'an' ? acumR.slice(0, 4) + '-01'
+    : new Date(Date.UTC(+acumR.slice(0, 4), +acumR.slice(5, 7) - Number(perR), 1)).toISOString().slice(0, 7);
+  const rapRows = readings.filter((x) => x.period.slice(0, 7) >= dinLuna).sort((p, q) => p.period.localeCompare(q.period));
+  const rapTotal = rapRows.reduce((s, x) => s + Number(x.amount), 0);
+  const rapConsum = rapRows.reduce((s, x) => s + Number(x.consumption || 0), 0);
+  function csvRaport() {
+    const rows = [[t('util.rap_luna'), `${t('util.rap_consum_c')} (${u.unit})`, t('util.rap_pret_c'), t('util.rap_taxa_c'), t('util.rap_total_c'), t('util.rap_plata')]];
+    rapRows.forEach((x) => rows.push([luna(x.period), x.consumption != null ? fmtN(x.consumption) : '', fmtN(x.unit_price), fmtN(x.fixed_fee), fmtN(x.amount), x.paid ? t('util.da') : t('util.nu')]));
+    rows.push([t('util.rap_total'), fmtN(rapConsum), '', '', fmtN(rapTotal), '']);
+    descarcaCSV(`raport-${sec}-${acumR}.csv`, rows);
+  }
+  function pdfRaport() {
+    document.body.classList.add('print-raport');
+    const gata = () => { document.body.classList.remove('print-raport'); window.removeEventListener('afterprint', gata); };
+    window.addEventListener('afterprint', gata);
+    window.print();
+  }
 
   async function actualizeaza(e) {
     e.preventDefault();
@@ -171,6 +185,8 @@ function Detaliu({ u, hh, readings, reminders, reload, setErr, anunta }) {
             <b>{mediu != null ? `${mediu.toLocaleString('ro-RO', { maximumFractionDigits: 1 })} ${u.unit}` : '—'}</b></div>
         </div>)}
 
+      {metrat && <button className="ghost wide" onClick={() => setFo('raport')}>{t('util.rap_btn', { nume: t('util.sec.' + sec) })}</button>}
+
       {readings.length > 1 && (<>
         <h2>{t('util.evolutie')}</h2>
         <div className="card chart">{readings.slice(0, 6).reverse().map((x) => {
@@ -207,6 +223,37 @@ function Detaliu({ u, hh, readings, reminders, reload, setErr, anunta }) {
       ) : <p className="muted">{t('util.fara_memento')}</p>}
       <button className="danger wide" onClick={stergeUtil}>{t('util.sterge_config')}</button>
 
+      {metrat && (
+        <div className="print-area">
+          <h2>{t('util.rap_print', { nume: t('util.sec.' + sec), per: t('util.rap_p_' + perR) })}</h2>
+          <p>{t('util.rap_total')}: {formatLei(rapTotal)} · {t('util.rap_consum')}: {rapConsum.toLocaleString('ro-RO')} {u.unit}</p>
+          <table className="rap-t">
+            <thead><tr><th>{t('util.rap_luna')}</th><th>{t('util.rap_consum_c')} ({u.unit})</th><th>{t('util.rap_pret_c')}</th><th>{t('util.rap_total_c')}</th><th>{t('util.rap_plata')}</th></tr></thead>
+            <tbody>{rapRows.map((x) => (
+              <tr key={x.id}><td>{luna(x.period)}</td><td>{x.consumption != null ? Number(x.consumption).toLocaleString('ro-RO') : ''}</td><td>{fmtN(x.unit_price)}</td><td>{fmtN(x.amount)}</td><td>{x.paid ? t('util.da') : t('util.nu')}</td></tr>))}
+              <tr><th>{t('util.rap_total')}</th><th>{rapConsum.toLocaleString('ro-RO')}</th><th />
+                <th>{fmtN(rapTotal)}</th><th /></tr></tbody>
+          </table>
+        </div>)}
+
+      <Foaie deschis={fo === 'raport'} titlu={t('util.rap_titlu', { nume: t('util.sec.' + sec) })} inchide={() => setFo(null)}>
+        <div className="chips">{['6', '12', 'an', 'tot'].map((k) => <button key={k} className={perR === k ? 'on' : ''} onClick={() => setPerR(k)}>{t('util.rap_p_' + k)}</button>)}</div>
+        {rapRows.length ? (
+          <>
+            <div className="tiles">
+              <div className="tile"><small>{t('util.rap_total')}</small><b>{formatLei(rapTotal)}</b></div>
+              <div className="tile"><small>{t('util.rap_consum')}</small><b>{rapConsum.toLocaleString('ro-RO', { maximumFractionDigits: 1 })} {u.unit}</b></div>
+              <div className="tile"><small>{t('util.rap_medie')}</small><b>{formatLei(rapTotal / rapRows.length)}</b></div>
+              <div className="tile"><small>{t('util.rap_cost_u', { unit: u.unit })}</small><b>{rapConsum > 0 ? formatLei(rapTotal / rapConsum) : '—'}</b></div>
+            </div>
+            <ul className="card">{rapRows.map((x) => (
+              <li key={x.id}><span>{luna(x.period)}<br /><small>{x.consumption != null ? `${Number(x.consumption).toLocaleString('ro-RO')} ${u.unit}` : ''}{x.paid ? ` · ${t('util.platita')}` : ''}</small></span><span className="sum">{formatLei(x.amount)}</span></li>))}</ul>
+            <button onClick={csvRaport}>{t('util.rap_csv')}</button>
+            <button className="ghost" onClick={pdfRaport}>{t('util.rap_pdf')}</button>
+          </>
+        ) : <p className="muted">{t('util.rap_gol')}</p>}
+      </Foaie>
+
       <Foaie deschis={fo === 'pret'} titlu={t('util.pret_actual')} inchide={() => setFo(null)}>
         <form onSubmit={actualizeaza}>
           <label>{metrat ? `${t('util.pret')} / ${u.unit}` : t('util.pret_lunar')}<input inputMode="decimal" value={pret} onChange={(e) => setPret(e.target.value)} /></label>
@@ -223,62 +270,6 @@ function Detaliu({ u, hh, readings, reminders, reload, setErr, anunta }) {
           <label>{t('util.memento_zi')}<input type="number" min="1" max="28" required value={m.day} onChange={(e) => setM({ ...m, day: e.target.value })} /></label>
           <label>{t('util.memento_titlu')}<input value={m.title} onChange={(e) => setM({ ...m, title: e.target.value })} /></label>
           <button>{t('util.memento_adauga')}</button>
-        </form>
-      </Foaie>
-    </>
-  );
-}
-
-// Abonamente: mai multe, fiecare cu preț fix lunar
-function Abonamente({ lista, hh, user, reload, setErr, anunta }) {
-  const gol = { id: null, name: '', price: '' };
-  const [f, setF] = useState(gol);
-  const [arata, setArata] = useState(false);
-  const inchide = () => { setArata(false); setF(gol); };
-  const lunar = lista.reduce((s, u) => s + total(0, 0, u.fixed_fee, u.vat_rate), 0);
-
-  async function salveaza(e) {
-    e.preventDefault();
-    const pret = num(f.price);
-    if (!(pret > 0)) return setErr(t('util.eroare_pret'));
-    if (f.id) {
-      const r = await supabase.from('utilities').update({ name: f.name.trim(), fixed_fee: pret }).eq('id', f.id);
-      if (r.error) return setErr(errMsg(r.error));
-      await supabase.from('utility_readings').update({ fixed_fee: pret, amount: total(0, 0, pret, 0) }).eq('utility_id', f.id).eq('paid', false);
-    } else {
-      const r = await supabase.from('utilities').insert({ household_id: hh, kind: 'altele', name: f.name.trim(), unit: null, unit_price: 0, fixed_fee: pret, vat_rate: 0, created_by: user.id }).select('id').single();
-      if (r.error) return setErr(errMsg(r.error));
-      await lunaFixa(hh, r.data.id, pret);
-    }
-    inchide(); reload(); if (anunta) anunta(t('toast.salvat'));
-  }
-  async function sterge() {
-    if (!window.confirm(t('util.confirma_sterge'))) return;
-    await supabase.from('utilities').delete().eq('id', f.id);
-    inchide(); reload();
-  }
-
-  return (
-    <>
-      <div className="bar-top"><h2>{t('util.sec.altele')}</h2><button className="plus" onClick={() => setArata(true)} aria-label={t('common.adauga')}>+</button></div>
-      {lista.length > 0 && <div className="card ang"><small>{t('util.abon_total_t')}</small><b>{t('util.abon_total', { luna: formatLei(lunar), an: formatLei(lunar * 12) })}</b></div>}
-      {lista.length ? (
-        <ul className="card">{lista.map((u) => (
-          <li key={u.id}>
-            <button className="rand" onClick={() => setF({ id: u.id, name: u.name, price: String(u.fixed_fee) })}>
-              <span className="cico">{iconAbon(u.name)}</span>
-              <span className="info"><b>{u.name}</b><small>{t('util.abon_lunar')}</small></span>
-              <span className="sum">{formatLei(total(0, 0, u.fixed_fee, u.vat_rate))}</span>
-            </button>
-          </li>))}</ul>
-      ) : <Gol ic="🔁" titlu={t('gol.abonamente.t')} text={t('gol.abonamente.d')} buton={t('gol.abonamente.b')} onClick={() => setArata(true)} />}
-
-      <Foaie deschis={arata || !!f.id} titlu={f.id ? t('util.abon_edit') : t('util.abon_nou')} inchide={inchide}>
-        <form onSubmit={salveaza}>
-          <label>{t('util.abon_nume')}<input required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-          <label>{t('util.pret_lunar')}<input required inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></label>
-          <button>{t('util.salveaza')}</button>
-          {f.id && <button type="button" className="danger" onClick={sterge}>{t('common.sterge')}</button>}
         </form>
       </Foaie>
     </>

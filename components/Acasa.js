@@ -1,7 +1,7 @@
 'use client';
 import { Fragment, useState } from 'react';
 import { t } from '@/lib/t';
-import { formatLei, azi, lunaNume } from '@/lib/format';
+import { formatLei, formatData, azi, lunaNume } from '@/lib/format';
 import { useCount, iconCat, culoareCat } from '@/lib/ui';
 import { observatii } from '@/lib/observatii';
 import { scor, prognoza } from '@/lib/analiza';
@@ -45,6 +45,7 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
   const [perioada, setPerioada] = useState(() => { try { const p = localStorage.getItem('perioada'); return PERIOADE.includes(p) ? p : 'luna'; } catch (e) { return 'luna'; } });
   const [lay, setLay] = useState(() => (typeof window === 'undefined' ? impl() : citesteLay()));
   const [fo, setFo] = useState(null);
+  const [catSel, setCatSel] = useState(null);
   const alegeP = (p) => { setPerioada(p); try { localStorage.setItem('perioada', p); } catch (e) { /* ignorat */ } };
   const salveazaLay = (n) => { setLay(n); try { localStorage.setItem('home_layout', JSON.stringify(n)); } catch (e) { /* ignorat */ } };
   const muta = (i, d) => { const n = [...lay]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; salveazaLay(n); };
@@ -157,8 +158,10 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
           </svg>
           <ul className="legend-l">{top.map(([n, v]) => (
             <li key={n}>
-              <span className="row"><span className="cico sm" style={{ background: culoareCat(n) + '2E' }}>{iconCat(n)}</span><span className="nm">{n}</span></span>
-              <span className="sum">{formatLei(v)}<small>{Math.round((v / cheltP) * 100)}%</small></span>
+              <button className="rand" onClick={() => { setCatSel(n); setFo('cat'); }} aria-label={`${n}: ${t('home.vezi_tranz')}`}>
+                <span className="row"><span className="cico sm" style={{ background: culoareCat(n) + '2E' }}>{iconCat(n)}</span><span className="nm">{n}</span></span>
+                <span className="sum">{formatLei(v)}<small>{Math.round((v / cheltP) * 100)}%</small></span>
+              </button>
             </li>))}</ul>
         </div>
       ) : <p className="muted">{t('home.fara_date')}</p>}
@@ -252,6 +255,20 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
 
       {lay.map((x) => (x.hidden ? null : <Fragment key={x.id}>{S[x.id]}</Fragment>))}
 
+      <Foaie deschis={fo === 'cat'} titlu={catSel ? `${iconCat(catSel)} ${catSel}` : ''} inchide={() => setFo(null)}>
+        {(() => {
+          const lista = catSel ? exP.filter((e) => (e.label || cats.find((c) => c.id === e.category_id)?.name || t('exp.fara_cat')) === catSel).sort((p, q) => q.expense_date.localeCompare(p.expense_date)) : [];
+          return (
+            <>
+              <p className="muted">{t('home.prev_sumar', { n: lista.length, suma: formatLei(lista.reduce((s, e) => s + Number(e.amount), 0)), per: etichetaP })}</p>
+              <ul className="card">{lista.map((e) => (
+                <li key={e.id}>
+                  <span className="info"><b>{e.description || t('home.factura_luna', { luna: lunaNume(e.expense_date.slice(0, 7)) })}</b><small>{formatData(e.expense_date)}</small></span>
+                  <span className="sum">−{formatLei(e.amount)}</span>
+                </li>))}</ul>
+            </>);
+        })()}
+      </Foaie>
       <Foaie deschis={fo === 'per'} titlu={t('home.perioada')} inchide={() => setFo(null)}>
         <ul className="card">{PERIOADE.map((p) => (
           <li key={p}><button className="rand" onClick={() => { alegeP(p); setFo(null); }}>

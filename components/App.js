@@ -82,6 +82,7 @@ function Main({ user }) {
   const [recurring, setRecurring] = useState([]);
   const rulat = useRef('');
   const fixate = useRef('');
+  const mutate = useRef('');
   const [sel, setSel] = useState(null);
   const [err, setErr] = useState('');
   const [incarcat, setIncarcat] = useState(false);
@@ -168,7 +169,7 @@ function Main({ user }) {
     if (!incarcat || !hh || fixate.current === hh) return;
     fixate.current = hh;
     const per = azi().slice(0, 7) + '-01';
-    const lipsa = utilities.filter((u) => !u.unit && Number(u.fixed_fee) > 0 && !readings.some((r) => r.utility_id === u.id && r.period === per));
+    const lipsa = utilities.filter((u) => u.kind === 'internet_tv' && Number(u.fixed_fee) > 0 && !readings.some((r) => r.utility_id === u.id && r.period === per));
     if (!lipsa.length) return;
     (async () => {
       const { error } = await supabase.from('utility_readings').upsert(
@@ -177,6 +178,27 @@ function Main({ user }) {
       if (!error) load(hh);
     })();
   }, [incarcat, hh, utilities, readings]);
+
+  // abonamentele nu mai sunt la Utilități: ce exista deja se mută la cheltuieli (categoria „Abonamente”), apoi utilitatea veche se șterge
+  useEffect(() => {
+    if (!incarcat || !hh || mutate.current === hh) return;
+    mutate.current = hh;
+    const vechi = utilities.filter((u) => !['electricitate', 'apa', 'gaze', 'internet_tv'].includes(u.kind));
+    if (!vechi.length) return;
+    (async () => {
+      const CAT = { altele: 'Abonamente', telefonie: 'Utilități', salubritate: 'Utilități', intretinere: 'Locuință' };
+      let facut = 0;
+      for (const u of vechi) {
+        const cat = cats.find((c) => c.kind === 'expense' && c.name === (CAT[u.kind] || 'Abonamente'));
+        const rows = readings.filter((r) => r.utility_id === u.id && Number(r.amount) > 0)
+          .map((r) => ({ household_id: hh, category_id: cat?.id || null, description: u.name, amount: r.amount, expense_date: r.period, paid_by: user.id, created_by: user.id }));
+        if (rows.length) { const ins = await supabase.from('expenses').insert(rows); if (ins.error) continue; }
+        const del = await supabase.from('utilities').delete().eq('id', u.id);
+        if (!del.error) facut += 1;
+      }
+      if (facut) { await load(hh); anunta(t('toast.mutate')); }
+    })();
+  }, [incarcat, hh, utilities, readings, cats]);
 
   // adaugă automat tranzacțiile recurente ale lunii (o singură dată pe lună, chiar dacă deschid mai mulți membri)
   useEffect(() => {
