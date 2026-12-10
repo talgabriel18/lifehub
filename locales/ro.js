@@ -103,7 +103,10 @@ export default {
     "sec_bugete": "Bugete",
     "sec_obiective": "Obiective",
     "sec_scadente": "Scadențe următoare",
-    "sec_casa": "Casa ta"
+    "sec_casa": "Casa ta",
+    "vezi_tranz": "vezi tranzacțiile",
+    "prev_sumar": "{n} tranzacții · {suma} ({per})",
+    "factura_luna": "Factura din {luna}"
   },
   "exp": {
     "descriere": "Descriere",
@@ -204,8 +207,7 @@ export default {
       "electricitate": "Electricitate",
       "apa": "Apă",
       "gaze": "Gaze",
-      "internet_tv": "Internet + TV",
-      "altele": "Abonamente"
+      "internet_tv": "Internet + TV"
     },
     "setup_m": "Introdu prețul pe {unit} din ultima ta factură. Apoi scrii doar consumul și calculez eu totalul facturii.",
     "setup_f": "Introdu prețul fix lunar. Îl adaug eu automat în fiecare lună.",
@@ -220,12 +222,28 @@ export default {
     "schimba": "Schimbă",
     "auto_lunar": "Se adaugă automat în fiecare lună: {suma}",
     "sterge_config": "Șterge această secțiune",
-    "abon_total_t": "Total abonamente",
-    "abon_total": "{luna} pe lună · {an} pe an",
-    "abon_lunar": "în fiecare lună",
-    "abon_nou": "Abonament nou",
-    "abon_edit": "Modifică abonamentul",
-    "abon_nume": "Nume (ex. Netflix)"
+    "rap_btn": "Raport {nume}",
+    "rap_titlu": "Raport {nume}",
+    "rap_total": "Total",
+    "rap_consum": "Consum total",
+    "rap_medie": "Medie lunară",
+    "rap_cost_u": "Cost mediu / {unit}",
+    "rap_csv": "Descarcă CSV",
+    "rap_pdf": "Descarcă PDF",
+    "rap_gol": "Nu sunt facturi în această perioadă.",
+    "rap_luna": "Luna",
+    "rap_consum_c": "Consum",
+    "rap_pret_c": "Preț unitar",
+    "rap_taxa_c": "Taxă fixă",
+    "rap_total_c": "Total (lei)",
+    "rap_plata": "Plătită",
+    "da": "Da",
+    "nu": "Nu",
+    "rap_print": "LifeHub365 · Raport {nume} · {per}",
+    "rap_p_6": "Ultimele 6 luni",
+    "rap_p_12": "Ultimele 12 luni",
+    "rap_p_an": "Anul acesta",
+    "rap_p_tot": "Tot istoricul"
   },
   "rap": {
     "luna": "Lună",
@@ -463,18 +481,14 @@ export default {
       "t": "Nicio tranzacție recurentă",
       "d": "Adaugă salariul, chiria sau abonamentele și le înregistrez eu în fiecare lună.",
       "b": "Adaugă o tranzacție recurentă"
-    },
-    "abonamente": {
-      "t": "Niciun abonament încă",
-      "d": "Adaugă Netflix, Spotify, sala de sport sau orice altceva plătești lunar, la preț fix.",
-      "b": "Adaugă un abonament"
     }
   },
   "toast": {
     "salvat": "Salvat",
     "sters": "Șters",
     "anuleaza": "Anulează",
-    "platit": "Marcată ca plătită"
+    "platit": "Marcată ca plătită",
+    "mutate": "Am mutat abonamentele de la Utilități la cheltuieli, în categoria Abonamente"
   },
   "ob": {
     "titlu": "Obiective de economii",
