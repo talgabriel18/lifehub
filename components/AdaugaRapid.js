@@ -4,6 +4,8 @@ import { supabase } from '@/lib/supabase';
 import { t, errMsg } from '@/lib/t';
 import { formatLei, azi } from '@/lib/format';
 import { iconCat, culoareCat, REGULI } from '@/lib/ui';
+import { efect } from './Stari';
+import { utilitateDinText, legaUtilitate } from '@/lib/legaturi';
 
 
 function analiza(text) {
@@ -20,7 +22,7 @@ function analiza(text) {
   return { suma, desc: desc.charAt(0).toUpperCase() + desc.slice(1), venit, catNume };
 }
 
-const EXEMPLE = ['uber 25', 'Lidl 200', 'benzină 150', 'cafea 15', 'salariu 4500', 'Netflix 49', 'farmacie 80', 'chirie 1800', 'pizza 60', 'abonament sală 150', 'Kaufland 320', 'factură internet 70'];
+const EXEMPLE = ['cafea 15', 'uber 20', 'Lidl 200', 'benzină 150', 'apă canal 200', 'salariu 4500', 'Netflix 49', 'farmacie 80', 'curent 340', 'pizza 60', 'chirie 1800', 'taxi 35', 'Kaufland 320', 'gaze 180', 'parcare 12', 'abonament sală 150', 'pâine 8', 'doctor 150', 'internet 70', 'cadou 120'];
 
 export default function AdaugaRapid({ hh, user, cats, reload, setErr, gata }) {
   const [text, setText] = useState('');
@@ -31,6 +33,8 @@ export default function AdaugaRapid({ hh, user, cats, reload, setErr, gata }) {
   const lista = cats.filter((c) => c.kind === (a?.venit ? 'income' : 'expense'));
   const cat = lista.find((c) => c.id === catId) || lista.find((c) => c.name === a?.catNume);
 
+  const leg = a && !a.venit && (cat?.name === 'Utilități' || !cat) ? utilitateDinText(a.desc) : null;
+
   async function salveaza(e) {
     e.preventDefault();
     if (!a) return;
@@ -38,9 +42,11 @@ export default function AdaugaRapid({ hh, user, cats, reload, setErr, gata }) {
     const date = a.venit
       ? { income_date: azi() }
       : { expense_date: azi(), paid_by: user.id };
-    const { error } = await supabase.from(tabel).insert({ household_id: hh, category_id: cat?.id || null, description: a.desc, amount: a.suma, created_by: user.id, ...date });
+    const { data: nou, error } = await supabase.from(tabel).insert({ household_id: hh, category_id: cat?.id || null, description: a.desc, amount: a.suma, created_by: user.id, ...date }).select('id').single();
     if (error) return setErr(errMsg(error));
+    if (leg && nou) await legaUtilitate({ hh, userId: user.id, kind: leg, expenseId: nou.id, amount: a.suma, date: azi() });
     setText(''); setCatId(''); reload();
+    if (a.venit) efect('monede');
     if (gata) gata();
   }
 
@@ -53,6 +59,7 @@ export default function AdaugaRapid({ hh, user, cats, reload, setErr, gata }) {
         </div>
         <button className="go" disabled={!a} aria-label={t('rapid.adauga')}>→</button>
       </div>
+      {a && leg && <small className="rapid-leg">{t('rapid.legat', { sec: t('util.sec.' + leg) })}</small>}
       {a && (
         <div className="rapid-prev">
           <span className="cico" style={{ background: culoareCat(cat?.name || '') + '30' }}>{iconCat(cat?.name)}</span>

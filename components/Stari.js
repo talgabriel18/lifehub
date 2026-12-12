@@ -1,4 +1,5 @@
 'use client';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 // Stare goală prietenoasă, cu buton de acțiune
@@ -35,4 +36,29 @@ export function Confetti() {
     </div>,
     document.body
   );
+}
+
+// Ploaie de monede (la un venit nou)
+export function Monede() {
+  return createPortal(
+    <div className="monede" aria-hidden="true">
+      {Array.from({ length: 22 }, (_, i) => (
+        <span key={i} style={{ left: `${(i * 43) % 96}%`, animationDelay: `${(i % 9) * 0.1}s`, animationDuration: `${2.2 + (i % 5) * 0.3}s` }}>💰</span>))}
+    </div>,
+    document.body
+  );
+}
+
+// Efecte de sărbătoare, declanșate de oriunde: efect('confetti') sau efect('monede')
+export const efect = (tip) => window.dispatchEvent(new CustomEvent('lh-efect', { detail: tip }));
+export function Efecte() {
+  const [e, setE] = useState(null);
+  useEffect(() => {
+    let id;
+    const f = (ev) => { setE({ tip: ev.detail, k: Date.now() }); clearTimeout(id); id = setTimeout(() => setE(null), 3800); };
+    window.addEventListener('lh-efect', f);
+    return () => { window.removeEventListener('lh-efect', f); clearTimeout(id); };
+  }, []);
+  if (!e) return null;
+  return e.tip === 'monede' ? <Monede key={e.k} /> : <Confetti key={e.k} />;
 }

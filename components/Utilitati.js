@@ -116,7 +116,7 @@ function Detaliu({ u, hh, readings, reminders, reload, setErr, anunta }) {
     const p = metrat ? num(pret) : 0, f = metrat ? num(taxa) : num(pret);
     const r1 = await supabase.from('utilities').update({ unit_price: p, fixed_fee: f }).eq('id', u.id);
     if (r1.error) return setErr(errMsg(r1.error));
-    await Promise.all(readings.filter((x) => !x.paid).map((x) =>
+    await Promise.all(readings.filter((x) => !x.paid && !(x.note || '').startsWith('exp:')).map((x) =>
       supabase.from('utility_readings').update({ unit_price: p, fixed_fee: f, amount: total(x.consumption, p, f, x.vat_rate) }).eq('id', x.id)));
     setFo(null); reload(); toast();
   }
@@ -134,11 +134,14 @@ function Detaliu({ u, hh, readings, reminders, reload, setErr, anunta }) {
   async function adaugaCitire(e) {
     e.preventDefault();
     if (c == null) return setErr(t('util.eroare_consum'));
+    const veche = readings.find((x) => x.period.slice(0, 7) === r.luna);
+    const nouTotal = total(c, u.unit_price, u.fixed_fee, u.vat_rate);
     const { error } = await supabase.from('utility_readings').upsert({
       utility_id: u.id, household_id: hh, period: r.luna + '-01', meter_index: r.index !== '' ? num(r.index) : null,
       consumption: c, unit_price: u.unit_price, fixed_fee: u.fixed_fee, vat_rate: u.vat_rate, amount: total(c, u.unit_price, u.fixed_fee, u.vat_rate),
     }, { onConflict: 'utility_id,period' });
     if (error) return setErr(errMsg(error));
+    if (veche && (veche.note || '').startsWith('exp:')) await supabase.from('expenses').update({ amount: nouTotal }).eq('id', veche.note.slice(4));
     setR({ ...r, index: '', consum: '' }); reload(); toast();
   }
   async function plateste(x) { await supabase.from('utility_readings').update({ paid: !x.paid }).eq('id', x.id); reload(); }
@@ -158,7 +161,7 @@ function Detaliu({ u, hh, readings, reminders, reload, setErr, anunta }) {
   return (
     <>
       <section className="hero mini">
-        <p>{SEC[sec].ic} {t('util.sec.' + sec)}</p>
+        <p><span className={`ic-a ic-${sec}`}>{SEC[sec].ic}</span> {t('util.sec.' + sec)}</p>
         <strong>{formatLei(ult ? ult.amount : estimare || 0)}</strong>
         {dif !== null && <span className={`chip ${dif > 0 ? 'up' : 'down'}`}>{dif > 0 ? '+' : ''}{dif}% {t('util.fata_de_prev')}</span>}
         <div className="pretpill">
@@ -168,7 +171,7 @@ function Detaliu({ u, hh, readings, reminders, reload, setErr, anunta }) {
       </section>
 
       {metrat ? (
-        <form className="card calc" onSubmit={adaugaCitire}>
+        <form id="calc" className="card calc" onSubmit={adaugaCitire}>
           <h2>{t('util.calc')}</h2>
           <label>{t('util.consum_q', { unit: u.unit })}<input inputMode="decimal" autoComplete="off" value={r.consum} onChange={(e) => setR({ ...r, consum: e.target.value })} /></label>
           <label>{t('util.index_alt')}<input inputMode="decimal" autoComplete="off" value={r.index} onChange={(e) => setR({ ...r, index: e.target.value })} /></label>
@@ -207,9 +210,10 @@ function Detaliu({ u, hh, readings, reminders, reload, setErr, anunta }) {
           const schimbat = metrat && veche && Number(veche.unit_price) !== Number(x.unit_price);
           return (
             <li key={x.id}>
-              <span>{luna(x.period)}<br /><small>{x.consumption != null ? `${Number(x.consumption).toLocaleString('ro-RO')} ${u.unit}` : ''}{schimbat ? ` · ${t('util.pret_modificat')}` : ''}</small></span>
+              <span>{luna(x.period)}<br /><small>{x.consumption != null ? `${Number(x.consumption).toLocaleString('ro-RO')} ${u.unit}` : ''}{schimbat ? ` · ${t('util.pret_modificat')}` : ''}{(x.note || '').startsWith('exp:') ? ` · ${t('util.din_chelt')}` : ''}</small></span>
               <span className="sum">{formatLei(x.amount)}<br />
                 <button className={x.paid ? 'ghost mini' : 'mini'} onClick={() => plateste(x)}>{x.paid ? t('util.platita') : t('util.marcheaza')}</button>{' '}
+                <button className="ghost mini" onClick={() => { setR({ luna: x.period.slice(0, 7), index: x.meter_index != null ? String(x.meter_index) : '', consum: x.consumption != null ? String(x.consumption) : '' }); document.getElementById('calc')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>{t('common.modifica')}</button>{' '}
                 <button className="ghost mini" onClick={() => sterge(x.id)}>{t('common.sterge')}</button></span>
             </li>);
         })}</ul>

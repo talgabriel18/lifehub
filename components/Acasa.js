@@ -2,7 +2,7 @@
 import { Fragment, useState } from 'react';
 import { t } from '@/lib/t';
 import { formatLei, formatData, azi, lunaNume } from '@/lib/format';
-import { useCount, iconCat, culoareCat } from '@/lib/ui';
+import { useCount, iconCat, culoareCat, Suma } from '@/lib/ui';
 import { observatii } from '@/lib/observatii';
 import { scor, prognoza } from '@/lib/analiza';
 import Casa3D from './Casa3D';
@@ -46,6 +46,7 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
   const [lay, setLay] = useState(() => (typeof window === 'undefined' ? impl() : citesteLay()));
   const [fo, setFo] = useState(null);
   const [catSel, setCatSel] = useState(null);
+  const [intors, setIntors] = useState(false);
   const alegeP = (p) => { setPerioada(p); try { localStorage.setItem('perioada', p); } catch (e) { /* ignorat */ } };
   const salveazaLay = (n) => { setLay(n); try { localStorage.setItem('home_layout', JSON.stringify(n)); } catch (e) { /* ignorat */ } };
   const muta = (i, d) => { const n = [...lay]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; salveazaLay(n); };
@@ -126,9 +127,9 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
     rapid: slot,
     strip: (
       <div className="strip">
-        <div><small>{t('home.azi')}</small><b>{formatLei(sAzi)}</b></div>
-        <div><small>{t('home.saptamana')}</small><b>{formatLei(sSapt)}</b></div>
-        <div><small>{t('home.luna_s')}</small><b>{formatLei(curent)}</b></div>
+        <div><small>{t('home.azi')}</small><b><Suma v={sAzi} /></b></div>
+        <div><small>{t('home.saptamana')}</small><b><Suma v={sSapt} /></b></div>
+        <div><small>{t('home.luna_s')}</small><b><Suma v={curent} /></b></div>
       </div>),
     alerte: alerte.length > 0 ? (<>
       <h2>{t('home.alerte')}{toateAlertele > alerte.length ? ` (${toateAlertele})` : ''}</h2>
@@ -237,7 +238,9 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
         <button className="ib" onClick={() => setFo('lay')} aria-label={t('home.personalizeaza')}>⚙</button>
       </div>
 
-      <section className="hero">
+      <div className={`flip${intors ? ' on' : ''}`} onClick={() => setIntors(!intors)} role="button" aria-pressed={intors} aria-label={t('home.intoarce')}>
+      <section className="hero flip-f">
+        <i className="flip-i" aria-hidden="true">↻</i>
         {spark && <svg className="spark" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points={`0,100 ${spark} 100,100`} fill="rgba(255,255,255,.3)" /><polyline points={spark} fill="none" stroke="#fff" strokeWidth="1.6" vectorEffect="non-scaling-stroke" /></svg>}
         <p>{venP > 0 ? t('home.rest') : t('home.cheltuit_p')} · {etichetaP}</p>
         <strong className={venP > 0 && ramas < 0 ? 'minus' : ''}>{formatLei(afis)}</strong>
@@ -245,13 +248,23 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
           ? <><span className="meter"><i style={{ width: `${Math.min(folosit, 100)}%` }} /></span><small className="hero-n">{t('home.folosit', { p: folosit })}</small></>
           : <small className="hero-n">{t('home.fara_venit')}</small>}
         <div className="hero-cols">
-          <div><small>{t('home.venituri_s')}</small><b>{formatLei(venP)}</b></div>
-          <div><small>{t('home.cheltuieli_s')}</small><b>{formatLei(cheltP)}</b></div>
+          <div><small>{t('home.venituri_s')}</small><b><Suma v={venP} /></b></div>
+          <div><small>{t('home.cheltuieli_s')}</small><b><Suma v={cheltP} /></b></div>
           {perioada === 'luna'
             ? <div><small>{t('home.estimare')}</small><b>{formatLei(estimare)}</b></div>
             : <div><small>{t('home.nr_tranz')}</small><b>{exP.length + incP.length}</b></div>}
         </div>
       </section>
+      <section className="hero flip-b" aria-hidden={!intors}>
+        <div className="carte-sus"><i className="chip-aur" /><span>{t('app.nume')}</span></div>
+        <p>{t('home.top_cat')}</p>
+        {top.length ? (
+          <ul className="top3">{top.slice(0, 3).map(([n, v]) => (
+            <li key={n}><span>{iconCat(n)} {n}</span><b>{formatLei(v)}</b><i style={{ width: `${(v / Math.max(cheltP, 1)) * 100}%` }} /></li>))}</ul>
+        ) : <p className="hero-n">{t('home.fara_date')}</p>}
+        <div className="carte-jos"><small>{t('home.scor_s')}</small><b>{sc.total}<small>/100</small></b></div>
+      </section>
+      </div>
 
       {lay.map((x) => (x.hidden ? null : <Fragment key={x.id}>{S[x.id]}</Fragment>))}
 

@@ -19,7 +19,7 @@ export default function Rapoarte({ expenses, incomes, readings, utilities, cats,
   const chei = Array.from({ length: count }, (_, i) => cheie(start + i));
   const prec = Array.from({ length: count }, (_, i) => cheie(start - count + i));
   const ex = (ks) => expenses.filter((e) => ks.includes(e.expense_date.slice(0, 7)));
-  const rd = (ks) => readings.filter((r) => ks.includes(r.period.slice(0, 7)));
+  const rd = (ks) => readings.filter((r) => !(r.note || '').startsWith('exp:') && ks.includes(r.period.slice(0, 7)));
   const sum = (a) => a.reduce((s, x) => s + Number(x.amount), 0);
   const totEx = sum(ex(chei)), totUt = sum(rd(chei)), tot = totEx + totUt;
   const venChei = incomes.filter((x) => chei.includes(x.income_date.slice(0, 7)));
@@ -63,7 +63,7 @@ export default function Rapoarte({ expenses, incomes, readings, utilities, cats,
   return (
     <>
       <h2 className="only-print">{t('rap.titlu_print')} · {titlu}</h2>
-      <div className="no-print"><Pescurt expenses={[...expenses, ...readings.map((r) => ({ expense_date: r.period, amount: r.amount, label: utilities.find((u) => u.id === r.utility_id)?.name }))]} incomes={incomes} cats={cats} bills={bills} budgets={budgets} goals={goals} /></div>
+      <div className="no-print"><Pescurt expenses={[...expenses, ...readings.filter((r) => !(r.note || '').startsWith('exp:')).map((r) => ({ expense_date: r.period, amount: r.amount, label: utilities.find((u) => u.id === r.utility_id)?.name }))]} incomes={incomes} cats={cats} bills={bills} budgets={budgets} goals={goals} /></div>
       <div className="seg">
         {['luna', 'semestru', 'an'].map((k) => <button key={k} className={mod === k ? 'on' : ''} onClick={() => { setMod(k); setOff(0); }}>{t('rap.' + k)}</button>)}
       </div>

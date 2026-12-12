@@ -7,7 +7,8 @@ import { iconCat, culoareCat, etichetaZi } from '@/lib/ui';
 
 const zi = (n) => { const d = new Date(azi() + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
 import Foaie from './Foaie';
-import Gol from './Stari';
+import Gol, { efect } from './Stari';
+import { utilitateDinText, legaUtilitate } from '@/lib/legaturi';
 
 
 export default function Tranzactii({ kind, hh, user, members, cats, items, reload, setErr, start, anunta }) {
@@ -48,21 +49,33 @@ export default function Tranzactii({ kind, hh, user, members, cats, items, reloa
     }
     if (error) return setErr(errMsg(error));
     if (!venit && id) {
+      const cn = cats.find((c) => c.id === row.category_id)?.name;
+      if (f.id) await supabase.from('utility_readings').update({ amount: row.amount }).eq('note', 'exp:' + id);
+      else if (cn === 'Utilități' || !cn) {
+        const k = utilitateDinText(row.description);
+        if (k) await legaUtilitate({ hh, userId: user.id, kind: k, expenseId: id, amount: row.amount, date: row.expense_date });
+      }
+    }
+    if (!venit && id) {
       if (f.split) { const r = await supabase.rpc('split_expense_equally', { p_expense_id: id }); if (r.error) setErr(errMsg(r.error)); }
       else if (f.id) {
         await supabase.from('expense_shares').delete().eq('expense_id', id);
         await supabase.from('expenses').update({ is_split: false }).eq('id', id);
       }
     }
+    const nou = !f.id;
     inchide(); reload();
     if (anunta) anunta(t('toast.salvat'));
+    if (venit && nou) efect('monede');
   }
   function editeaza(x) {
     setF({ id: x.id, description: x.description, amount: String(x.amount), category_id: x.category_id || '', date: x[dcol], paid_by: x.paid_by || user.id, split: !!x.is_split });
   }
   async function sterge(id) {
     const x = items.find((r) => r.id === id);
-    await supabase.from(tabel).delete().eq('id', id); inchide(); reload();
+    await supabase.from(tabel).delete().eq('id', id);
+    if (!venit) await supabase.from('utility_readings').delete().eq('note', 'exp:' + id);
+    inchide(); reload();
     if (anunta && x) anunta(t('toast.sters'), async () => { await supabase.from(tabel).insert(x); reload(); });
   }
 

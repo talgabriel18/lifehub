@@ -213,7 +213,9 @@ const ACCENTE = { menta: ['#34E0B5', '#18A9E0'], indigo: ['#9B8CFF', '#4F8DF7'],
 function Tema() {
   const [v, setV] = useState('dark');
   const [ac, setAc] = useState('menta');
-  useEffect(() => { setV(localStorage.getItem('tema') || 'dark'); setAc(localStorage.getItem('accent') || 'menta'); }, []);
+  const [fd, setFd] = useState('aurora');
+  useEffect(() => { setV(localStorage.getItem('tema') || 'dark'); setAc(localStorage.getItem('accent') || 'menta'); setFd(localStorage.getItem('fundal') || 'aurora'); }, []);
+  function fundal(k) { setFd(k); localStorage.setItem('fundal', k); window.dispatchEvent(new Event('lh-fundal')); }
   function alege(x) { setV(x); localStorage.setItem('tema', x); document.documentElement.dataset.tema = x; }
   function accent(k) {
     setAc(k); localStorage.setItem('accent', k);
@@ -223,6 +225,9 @@ function Tema() {
     <>
       <div className="chips">{[['dark', 'tema_intunecat'], ['light', 'tema_luminos'], ['auto', 'tema_auto']].map(([k, l]) => (
         <button key={k} className={v === k ? 'on' : ''} onClick={() => alege(k)}>{t('cont.' + l)}</button>))}</div>
+      <label>{t('cont.fundal')}</label>
+      <div className="chips wrap">{['aurora', 'stele', 'valuri', 'fara'].map((k) => (
+        <button key={k} className={fd === k ? 'on' : ''} onClick={() => fundal(k)}>{t('cont.fd_' + k)}</button>))}</div>
       <label>{t('cont.accent')}</label>
       <div className="swatches">{Object.entries(ACCENTE).map(([k, [x, y]]) => (
         <button key={k} className={`sw${ac === k ? ' on' : ''}`} style={{ background: `linear-gradient(135deg,${x},${y})` }} onClick={() => accent(k)} aria-label={t('cont.ac_' + k)} />))}</div>

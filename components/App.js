@@ -21,7 +21,8 @@ import Notificari from './Notificari';
 import Onboarding from './Onboarding';
 import Foaie from './Foaie';
 import AdaugaRapid from './AdaugaRapid';
-import { Schelet } from './Stari';
+import { Schelet, Efecte } from './Stari';
+import Fundal from './Fundal';
 
 const TABS = ['acasa', 'bani', 'plus', 'utilitati', 'mai'];
 const SUBS = ['cheltuieli', 'venituri', 'scadente'];
@@ -223,7 +224,7 @@ function Main({ user }) {
     })();
   }, [incarcat, hh, recurring]);
 
-  const toate = [...expenses, ...readings.map((r) => ({
+  const toate = [...expenses, ...readings.filter((r) => !(r.note || '').startsWith('exp:')).map((r) => ({
     id: 'r' + r.id, expense_date: r.period, created_day: (r.created_at || '').slice(0, 10) || r.period, amount: r.amount, label: utilities.find((u) => u.id === r.utility_id)?.name,
   }))];
   const alerte = calculeazaAlerte({ reminders, utilities, bills, documents, events, budgets, cats, expenses, readings });
@@ -279,6 +280,8 @@ function Main({ user }) {
 
   return (
     <div className={`shell${ascuns ? ' privat' : ''}`}>
+      <Fundal />
+      <Efecte />
       <header className="top">
         <div className="brand"><span className="logo">L</span><div className="tit"><h1>{t('app.nume')}</h1>{numeGosp && <small>{numeGosp}</small>}</div></div>
         <div className="hbtns">

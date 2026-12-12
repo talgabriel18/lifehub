@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/t';
 import { azi, num } from '@/lib/format';
+import { efect } from './Stari';
 
 const UNIT = { apa: 'm³', electricitate: 'kWh', gaze: 'm³' };
 const ICON = { electricitate: '⚡', apa: '💧', gaze: '🔥', internet_tv: '📡' };
@@ -30,7 +31,7 @@ export default function Onboarding({ hh, user, nume, hhNume, proprietar, reload,
       }
     } catch (e) { /* continuăm: utilizatorul poate adăuga manual */ }
     localStorage.setItem('onb-' + hh, '1');
-    await reload(); gata();
+    await reload(); gata(); efect('confetti');
   }
   const omite = () => { localStorage.setItem('onb-' + hh, '1'); gata(); };
 
