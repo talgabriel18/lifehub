@@ -106,7 +106,10 @@ export default {
     "sec_casa": "Casa ta",
     "vezi_tranz": "vezi tranzacțiile",
     "prev_sumar": "{n} tranzacții · {suma} ({per})",
-    "factura_luna": "Factura din {luna}"
+    "factura_luna": "Factura din {luna}",
+    "intoarce": "Atinge cardul ca să-l întorci",
+    "top_cat": "Top categorii",
+    "scor_s": "Scor financiar"
   },
   "exp": {
     "descriere": "Descriere",
@@ -243,7 +246,8 @@ export default {
     "rap_p_6": "Ultimele 6 luni",
     "rap_p_12": "Ultimele 12 luni",
     "rap_p_an": "Anul acesta",
-    "rap_p_tot": "Tot istoricul"
+    "rap_p_tot": "Tot istoricul",
+    "din_chelt": "din cheltuieli"
   },
   "rap": {
     "luna": "Lună",
@@ -322,7 +326,12 @@ export default {
     "ac_roz": "Roz",
     "ac_ocean": "Ocean",
     "exporta": "Exportă datele",
-    "iesire_toate": "Ieși de pe toate dispozitivele"
+    "iesire_toate": "Ieși de pe toate dispozitivele",
+    "fundal": "Fundal",
+    "fd_aurora": "Aurora",
+    "fd_stele": "Stele",
+    "fd_valuri": "Valuri",
+    "fd_fara": "Fără animații"
   },
   "alerte": {
     "titlu": "Notificări",
@@ -434,7 +443,8 @@ export default {
   "rapid": {
     "titlu": "Adăugare rapidă",
     "adauga": "Adaugă",
-    "ex": "Ex.: {x}"
+    "ex": "Scrie rapid, de exemplu: {x}",
+    "legat": "Se adaugă și la Utilități › {sec}"
   },
   "obs": {
     "top": "Cea mai mare categorie luna aceasta: {cat} ({suma})",
