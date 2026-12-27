@@ -2,9 +2,9 @@
 Banii, utilitățile, scadențele, actele și calendarul gospodăriei tale. Interfață 100% în română.
 
 ## Structură
-- `app/` pagina principală, stilurile, manifestul și paginile de eroare
-- `components/` ecranele aplicației
-- `lib/` funcții comune (formatare, texte, observații, import CSV)
+- `app/` pagina principală, stilurile (`globals.css`), manifestul și paginile de eroare
+- `components/` ecranele: `App` (structura și datele), `Acasa`, `Tranzactii` (+ scadențe), `Utilitati`, `Pagini` (obiective, recurente, import CSV, bugete, realizări, căutare), `Analize` (scor, prognoză, simulator, luna pe scurt), `Calendar`, `Documente`, `Rapoarte`, `Cont`, `Casa3D`, `Fundal`, `Stari` (logo, încărcare, efecte, notificări) și `Foaie` (ferestrele care urcă de jos)
+- `lib/` `format` (formatări), `t` (texte), `ui` (pictograme, ajutoare), `analiza` (calcule, alerte, observații), `supabase`
 - `locales/ro.js` toate textele din interfață
 - `supabase/schema.sql` baza de date completă (pentru un proiect Supabase gol)
 - `scripts/verifica-texte.mjs` verifică dacă lipsesc texte (`npm run verifica`)
