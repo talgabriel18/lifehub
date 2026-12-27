@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { t, errMsg } from '@/lib/t';
 import Foaie from './Foaie';
+import { Logo } from './Stari';
 
 export function PoartaMfa({ gata }) {
   const [cod, setCod] = useState('');
@@ -20,7 +21,7 @@ export function PoartaMfa({ gata }) {
   }
   return (
     <div className="auth">
-      <div className="brand big"><span className="logo">L</span><h1>{t('app.nume')}</h1></div>
+      <div className="brand big"><Logo /><h1>{t('app.nume')}</h1></div>
       <form onSubmit={verifica}>
         <h2>{t('mfa.titlu')}</h2>
         <p className="muted">{t('mfa.text')}</p>
@@ -208,29 +209,70 @@ function Gospodarii({ hhs, hh, schimba, reloadHhs, setErr }) {
   );
 }
 
-const ACCENTE = { menta: ['#34E0B5', '#18A9E0'], indigo: ['#9B8CFF', '#4F8DF7'], auriu: ['#F5C86B', '#F59E4B'], roz: ['#FF86A8', '#C77DFF'], ocean: ['#5BC8FF', '#3B82F6'] };
+const ACCENTE = {
+  menta: ['#34E0B5', '#18A9E0'], indigo: ['#9B8CFF', '#4F8DF7'], auriu: ['#F5C86B', '#F59E4B'], roz: ['#FF86A8', '#C77DFF'], ocean: ['#5BC8FF', '#3B82F6'],
+  smarald: ['#34D399', '#059669'], violet: ['#C084FC', '#6366F1'], rubin: ['#FB7185', '#E11D48'], corai: ['#FF9A76', '#FF6B6B'], lime: ['#BEF264', '#4ADE80'],
+  turcoaz: ['#5EEAD4', '#38BDF8'], argintiu: ['#E5E7EB', '#94A3B8'],
+};
+const FUNDALURI = ['aurora', 'stele', 'valuri', 'anotimp', 'monede', 'orasul', 'bursa', 'luminite', 'fara'];
+
+// pentru o culoare aleasă liber: a doua culoare a degradeului se obține rotind nuanța
+function perechea(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  let h = 0;
+  if (d) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+  const h2 = (h + 35) % 360, c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h2 / 60) % 2) - 1)), m = l - c / 2;
+  const [r2, g2, b2] = h2 < 60 ? [c, x, 0] : h2 < 120 ? [x, c, 0] : h2 < 180 ? [0, c, x] : h2 < 240 ? [0, x, c] : h2 < 300 ? [x, 0, c] : [c, 0, x];
+  const to = (v) => Math.round((v + m) * 255).toString(16).padStart(2, '0');
+  return [hex, `#${to(r2)}${to(g2)}${to(b2)}`];
+}
 
 function Tema() {
   const [v, setV] = useState('dark');
   const [ac, setAc] = useState('menta');
   const [fd, setFd] = useState('aurora');
-  useEffect(() => { setV(localStorage.getItem('tema') || 'dark'); setAc(localStorage.getItem('accent') || 'menta'); setFd(localStorage.getItem('fundal') || 'aurora'); }, []);
+  const [an, setAn] = useState('complete');
+  const [cul, setCul] = useState('#34E0B5');
+  useEffect(() => {
+    setV(localStorage.getItem('tema') || 'dark'); setAc(localStorage.getItem('accent') || 'menta'); setFd(localStorage.getItem('fundal') || 'aurora');
+    setAn(document.documentElement.dataset.anim || 'complete'); setCul(localStorage.getItem('a1') || '#34E0B5');
+  }, []);
+  const d = () => document.documentElement;
+  function alege(x) { setV(x); localStorage.setItem('tema', x); d().dataset.tema = x; }
   function fundal(k) { setFd(k); localStorage.setItem('fundal', k); window.dispatchEvent(new Event('lh-fundal')); }
-  function alege(x) { setV(x); localStorage.setItem('tema', x); document.documentElement.dataset.tema = x; }
+  function animatii(k) { setAn(k); localStorage.setItem('anim', k); d().dataset.anim = k; }
   function accent(k) {
     setAc(k); localStorage.setItem('accent', k);
-    if (k === 'menta') document.documentElement.removeAttribute('data-accent'); else document.documentElement.dataset.accent = k;
+    d().style.removeProperty('--a1'); d().style.removeProperty('--a2');
+    if (k === 'menta') d().removeAttribute('data-accent'); else d().dataset.accent = k;
+  }
+  function custom(hex) {
+    const [a1, a2] = perechea(hex);
+    setCul(hex); setAc('custom'); localStorage.setItem('accent', 'custom'); localStorage.setItem('a1', a1); localStorage.setItem('a2', a2);
+    d().dataset.accent = 'custom'; d().style.setProperty('--a1', a1); d().style.setProperty('--a2', a2);
   }
   return (
     <>
       <div className="chips">{[['dark', 'tema_intunecat'], ['light', 'tema_luminos'], ['auto', 'tema_auto']].map(([k, l]) => (
         <button key={k} className={v === k ? 'on' : ''} onClick={() => alege(k)}>{t('cont.' + l)}</button>))}</div>
       <label>{t('cont.fundal')}</label>
-      <div className="chips wrap">{['aurora', 'stele', 'valuri', 'fara'].map((k) => (
+      <div className="chips wrap">{FUNDALURI.map((k) => (
         <button key={k} className={fd === k ? 'on' : ''} onClick={() => fundal(k)}>{t('cont.fd_' + k)}</button>))}</div>
       <label>{t('cont.accent')}</label>
-      <div className="swatches">{Object.entries(ACCENTE).map(([k, [x, y]]) => (
-        <button key={k} className={`sw${ac === k ? ' on' : ''}`} style={{ background: `linear-gradient(135deg,${x},${y})` }} onClick={() => accent(k)} aria-label={t('cont.ac_' + k)} />))}</div>
+      <div className="swatches">
+        {Object.entries(ACCENTE).map(([k, [x, y]]) => (
+          <button key={k} className={`sw${ac === k ? ' on' : ''}`} style={{ background: `linear-gradient(135deg,${x},${y})` }} onClick={() => accent(k)} aria-label={t('cont.ac_' + k)} />))}
+        <label className={`sw sw-c${ac === 'custom' ? ' on' : ''}`} aria-label={t('cont.ac_custom')}>
+          <input type="color" value={cul} onChange={(e) => custom(e.target.value)} />
+        </label>
+      </div>
+      <label>{t('cont.anim')}</label>
+      <div className="chips">{['complete', 'reduse', 'oprite'].map((k) => (
+        <button key={k} className={an === k ? 'on' : ''} onClick={() => animatii(k)}>{t('cont.an_' + k)}</button>))}</div>
+      <small className="muted">{t('cont.an_ajutor')}</small>
     </>
   );
 }
@@ -251,7 +293,7 @@ export default function Cont({ user, profil, hhs, hh, schimba, reloadHhs, reload
         <div><b>{nume}</b><small>{user.email}</small></div>
       </section>
       <h2>{t('cont.grup_plan')}</h2>
-      <div className="card meniu">{[['🗓️', 'calendar'], ['🏁', 'obiective'], ['🔁', 'recurente'], ['📄', 'documente'], ['🎯', 'bugete'], ['📊', 'rapoarte'], ['📥', 'import']].map(([ic, k]) => rand(ic, t('pag.' + k), () => deschidePagina(k)))}</div>
+      <div className="card meniu">{[['🏆', 'realizari'], ['🗓️', 'calendar'], ['🏁', 'obiective'], ['🔁', 'recurente'], ['📄', 'documente'], ['🎯', 'bugete'], ['📊', 'rapoarte'], ['📥', 'import']].map(([ic, k]) => rand(ic, t('pag.' + k), () => deschidePagina(k)))}</div>
       <h2>{t('cont.grup_cont')}</h2>
       <div className="card meniu">
         {rand('👤', t('cont.profil'), () => setFo('profil'))}

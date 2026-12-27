@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/t';
+import { Logo } from './Stari';
 
 function eroare(e) {
   const m = e.message || '';
@@ -32,7 +33,7 @@ export default function Auth() {
 
   return (
     <div className="auth">
-      <div className="brand big"><span className="logo">L</span><h1>{t('app.nume')}</h1></div>
+      <div className="brand big"><Logo /><h1>{t('app.nume')}</h1></div>
       <form onSubmit={trimite}>
         {mod === 'register' && <><label>{t('auth.prenume')}<input required value={f.prenume} onChange={set('prenume')} autoComplete="given-name" /></label><label>{t('auth.nume')}<input required value={f.nume} onChange={set('nume')} autoComplete="family-name" /></label></>}
         <label>{t('auth.email')}<input type="email" required value={f.email} onChange={set('email')} autoComplete="email" /></label>

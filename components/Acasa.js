@@ -1,17 +1,16 @@
 'use client';
 import { Fragment, useState } from 'react';
 import { t } from '@/lib/t';
-import { formatLei, formatData, azi, lunaNume } from '@/lib/format';
+import { formatLei, formatData, azi, lunaNume, relativ } from '@/lib/format';
 import { useCount, iconCat, culoareCat, Suma } from '@/lib/ui';
-import { observatii } from '@/lib/observatii';
-import { scor, prognoza } from '@/lib/analiza';
+import { observatii, scor, prognoza } from '@/lib/analiza';
 import Casa3D from './Casa3D';
 import Foaie from './Foaie';
-import { ListaAlerte } from './Notificari';
+import { ListaAlerte } from './Stari';
 import { CardScor, CardPrognoza } from './Analize';
 
 const PERIOADE = ['luna', 'prev', '30', 'an', 'tot'];
-const IMPLICIT = ['rapid', 'strip', 'alerte', 'observatii', 'scor', 'prognoza', 'categorii', 'evolutie', 'heat', 'bugete', 'obiective', 'scadente', 'casa'];
+const IMPLICIT = ['rapid', 'strip', 'alerte', 'observatii', 'scor', 'prognoza', 'categorii', 'evolutie', 'heat', 'bugete', 'obiective', 'scadente', 'activitate', 'casa'];
 const impl = () => IMPLICIT.map((id) => ({ id, hidden: false }));
 
 function momentZi() {
@@ -123,6 +122,11 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
   const puncte = Array.from({ length: ziNr }, (_, i) => { cum += perZi[`${acum}-${String(i + 1).padStart(2, '0')}`] || 0; return cum; });
   const spark = perioada === 'luna' && puncte.length > 1 && cum > 0 ? puncte.map((v, i) => `${(i / (puncte.length - 1)) * 100},${100 - (v / cum) * 90}`).join(' ') : null;
 
+  const recente = [...expenseRaw.map((e) => ({ ...e, venit: false })), ...incomes.map((x) => ({ ...x, venit: true }))]
+    .filter((x) => x.created_at).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 6);
+  const numeM = (uid) => members.find((m) => m.user_id === uid)?.name || '—';
+  const ini = (uid) => numeM(uid).split(' ').map((x) => x[0]).slice(0, 2).join('').toUpperCase();
+
   const S = {
     rapid: slot,
     strip: (
@@ -227,6 +231,15 @@ export default function Acasa({ expenses, expenseRaw, incomes, bills, members, c
           </li>))}</ul>
       ) : <p className="muted">{t('home.nicio')}</p>}
     </>),
+    activitate: recente.length ? (<>
+      <h2>{t('home.sec_activitate')}</h2>
+      <ul className="card">{recente.map((x) => (
+        <li key={x.id}>
+          <span className="row"><span className="cico sm av">{ini(x.created_by)}</span>
+            <span className="info"><b>{x.description}</b><small>{numeM(x.created_by)} · {relativ(x.created_at)}</small></span></span>
+          <span className={`sum ${x.venit ? 'pos' : ''}`}>{x.venit ? '+' : '−'}{formatLei(x.amount)}</span>
+        </li>))}</ul>
+    </>) : null,
     casa: <Casa3D valori={valori} />,
   };
 

@@ -1,27 +1,22 @@
 'use client';
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useLayoutEffect, useState, useCallback, useRef } from 'react';
 import { supabase, configurat } from '@/lib/supabase';
 import { t, errMsg } from '@/lib/t';
 import { formatLei, azi, num } from '@/lib/format';
-import { calculeazaAlerte } from '@/lib/alerte';
+import { calculeazaAlerte, realizari } from '@/lib/analiza';
 import Auth from './Auth';
 import Acasa from './Acasa';
-import Tranzactii from './Tranzactii';
-import Scadente from './Scadente';
-import Bugete from './Bugete';
+import Tranzactii, { Scadente } from './Tranzactii';
 import Rapoarte from './Rapoarte';
 import Utilitati from './Utilitati';
 import Calendar from './Calendar';
 import Documente from './Documente';
-import Obiective from './Obiective';
-import Recurente from './Recurente';
-import ImportCsv from './ImportCsv';
+import { Obiective, Recurente, ImportCsv, Bugete, Realizari, Cauta } from './Pagini';
 import Cont, { PoartaMfa } from './Cont';
-import Notificari from './Notificari';
 import Onboarding from './Onboarding';
 import Foaie from './Foaie';
 import AdaugaRapid from './AdaugaRapid';
-import { Schelet, Efecte } from './Stari';
+import { Schelet, Efecte, Notificari, Logo, Splash, efect } from './Stari';
 import Fundal from './Fundal';
 
 const TABS = ['acasa', 'bani', 'plus', 'utilitati', 'mai'];
@@ -34,15 +29,17 @@ const ICONE = {
 };
 const OCHI = 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z';
 const OCHI_INCHIS = 'M3 3l18 18M10.6 6.1A9.6 9.6 0 0112 6c6 0 10 6 10 6a17 17 0 01-3.2 3.8M6.5 6.6C3.8 8.4 2 12 2 12s4 7 10 7c1.5 0 2.9-.4 4.1-1M9.9 9.9a3 3 0 004.2 4.2';
-const Splash = () => <div className="splash"><span className="logo">L</span></div>;
 
 export default function App() {
   const [session, setSession] = useState(undefined);
   const [aal, setAal] = useState(null);
   useEffect(() => {
-    document.documentElement.dataset.tema = localStorage.getItem('tema') || 'dark';
+    const dd = document.documentElement;
+    dd.dataset.tema = localStorage.getItem('tema') || 'dark';
     const ac = localStorage.getItem('accent');
-    if (ac && ac !== 'menta') document.documentElement.dataset.accent = ac;
+    if (ac && ac !== 'menta') dd.dataset.accent = ac;
+    if (ac === 'custom') { dd.style.setProperty('--a1', localStorage.getItem('a1') || '#34E0B5'); dd.style.setProperty('--a2', localStorage.getItem('a2') || '#18A9E0'); }
+    dd.dataset.anim = localStorage.getItem('anim') || (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduse' : 'complete');
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => data.subscription.unsubscribe();
@@ -89,6 +86,9 @@ function Main({ user }) {
   const [incarcat, setIncarcat] = useState(false);
   const [onbGata, setOnbGata] = useState(false);
   const [notif, setNotif] = useState(false);
+  const [cauta, setCauta] = useState(false);
+  const tabRef = useRef('acasa');
+  tabRef.current = tab;
   const [pagina, setPagina] = useState(null);
   const [plus, setPlus] = useState(false);
   const [rapid, setRapid] = useState(null);
@@ -165,6 +165,48 @@ function Main({ user }) {
     timer.current = setTimeout(() => setToast(null), 5000);
   }
 
+  // realizări noi: confetti și un mesaj când deblochezi una
+  useEffect(() => {
+    if (!incarcat || !hh) return;
+    const ids = realizari({ expenses, incomes, bills, budgets, goals, utilities, members }).filter((x) => x.atins).map((x) => x.id);
+    const k = 'realizari_' + hh;
+    let vechi = null;
+    try { vechi = JSON.parse(localStorage.getItem(k)); } catch (e) { /* prima rulare */ }
+    localStorage.setItem(k, JSON.stringify(ids));
+    if (Array.isArray(vechi)) {
+      const noi = ids.filter((id) => !vechi.includes(id));
+      if (noi.length) { efect('confetti'); anunta(t('rz.noua', { nume: noi.map((id) => t('rz.' + id + '_n')).join(', ') })); }
+    }
+  }, [incarcat, hh, expenses, incomes, bills, budgets, goals, utilities, members]);
+
+  // glisează stânga/dreapta ca să treci între Acasă, Bani, Utilități și Mai mult
+  useEffect(() => {
+    const ORD = ['acasa', 'bani', 'utilitati', 'mai'];
+    let x0 = 0, y0 = 0, ok = false;
+    const start = (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; ok = !e.target.closest('.chips,.seg,.cal,.casa,.chart,.sec-tabs,.actrow,.heat,input,select,textarea,.sheet,.story'); };
+    const end = (e) => {
+      if (!ok || document.querySelector('.sheet,.story')) return;
+      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+      if (Math.abs(dx) < 90 || Math.abs(dy) > 50) return;
+      const i = ORD.indexOf(tabRef.current);
+      const j = dx < 0 ? Math.min(i + 1, ORD.length - 1) : Math.max(i - 1, 0);
+      if (i < 0 || j === i) return;
+      setPagina(null); setTab(ORD[j]);
+    };
+    document.addEventListener('touchstart', start, { passive: true });
+    document.addEventListener('touchend', end, { passive: true });
+    return () => { document.removeEventListener('touchstart', start); document.removeEventListener('touchend', end); };
+  }, []);
+
+  // secțiunile apar pe rând, pe măsură ce derulezi
+  useLayoutEffect(() => {
+    const main = document.querySelector('main');
+    if (!main || !('IntersectionObserver' in window)) return undefined;
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('vizibil'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -5% 0px' });
+    [...main.children].forEach((el, i) => { el.classList.add('rev'); el.style.transitionDelay = `${Math.min(i, 6) * 0.05}s`; io.observe(el); });
+    return () => io.disconnect();
+  }, [tab, pagina, sub, incarcat]);
+
   // utilitățile cu preț fix (Internet + TV, abonamente): factura lunii se adaugă singură
   useEffect(() => {
     if (!incarcat || !hh || fixate.current === hh) return;
@@ -235,6 +277,14 @@ function Main({ user }) {
     else if (a.tab) { setTab(a.tab); if (a.sub) setSub(a.sub); if (a.sel) setSel(a.sel); }
     setNotif(false);
   }
+  function mergi(tip) {
+    setCauta(false);
+    if (tip === 'cheltuiala') { setTab('bani'); setSub('cheltuieli'); }
+    else if (tip === 'venit') { setTab('bani'); setSub('venituri'); }
+    else if (tip === 'scadenta') { setTab('bani'); setSub('scadente'); }
+    else if (tip === 'document') { setTab('mai'); setPagina('documente'); }
+    else if (tip === 'eveniment') { setTab('mai'); setPagina('calendar'); }
+  }
   function rapidAdd(tip) {
     setPlus(false); setRapid({ tip });
     if (tip === 'cheltuiala') { setTab('bani'); setSub('cheltuieli'); }
@@ -273,6 +323,7 @@ function Main({ user }) {
     ? <Calendar hh={hh} user={user} events={events} bills={bills} documents={documents} reminders={reminders} utilities={utilities} reload={reload} setErr={setErr} start={rt === 'eveniment'} />
     : pagina === 'documente' ? <Documente hh={hh} user={user} documents={documents} reload={reload} setErr={setErr} start={rt === 'document'} />
     : pagina === 'bugete' ? <Bugete hh={hh} cats={cats} expenses={expenses} budgets={budgets} reload={reload} setErr={setErr} />
+    : pagina === 'realizari' ? <Realizari lista={realizari({ expenses, incomes, bills, budgets, goals, utilities, members })} />
     : pagina === 'obiective' ? <Obiective hh={hh} user={user} goals={goals} expenses={expenses} cats={cats} reload={reload} setErr={setErr} anunta={anunta} />
     : pagina === 'recurente' ? <Recurente hh={hh} user={user} members={members} cats={cats} recurring={recurring} reload={reload} setErr={setErr} anunta={anunta} />
     : pagina === 'import' ? <ImportCsv hh={hh} user={user} cats={cats} expenses={expenses} incomes={incomes} reload={reload} setErr={setErr} anunta={anunta} />
@@ -283,17 +334,21 @@ function Main({ user }) {
       <Fundal />
       <Efecte />
       <header className="top">
-        <div className="brand"><span className="logo">L</span><div className="tit"><h1>{t('app.nume')}</h1>{numeGosp && <small>{numeGosp}</small>}</div></div>
+        <div className="brand"><Logo /><div className="tit"><h1>{t('app.nume')}</h1>{numeGosp && <small>{numeGosp}</small>}</div></div>
         <div className="hbtns">
+          <button className="ib" onClick={() => setCauta(true)} aria-label={t('cauta.titlu')}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-4.3-4.3" /></svg>
+          </button>
           <button className="ib" onClick={comuta} aria-label={ascuns ? t('common.arata') : t('common.ascunde')}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={ascuns ? OCHI_INCHIS : OCHI} /></svg>
           </button>
-          <button className="ib" onClick={() => setNotif(true)} aria-label={t('alerte.titlu')}>
+          <button className={`ib${alerte.length ? ' suna' : ''}`} onClick={() => setNotif(true)} aria-label={t('alerte.titlu')}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0" /></svg>
             {alerte.length > 0 && <span className="badge">{alerte.length > 9 ? '9+' : alerte.length}</span>}
           </button>
         </div>
       </header>
+      {!incarcat && <div className="bara-sus" role="progressbar" aria-label={t('splash.text')}><i /></div>}
       {err && <p className="err" onClick={() => setErr('')}>{err}</p>}
       <main key={tab + (pagina || '')}>
         {!hh || !incarcat ? <Schelet />
@@ -341,6 +396,7 @@ function Main({ user }) {
             <button key={k} className="tile-q" onClick={() => rapidAdd(k)}><span>{ic}</span>{t('plus.' + k)}</button>))}
         </div>
       </Foaie>
+      {cauta && <Cauta expenses={expenses} incomes={incomes} bills={bills} documents={documents} events={events} cats={cats} inchide={() => setCauta(false)} mergi={mergi} />}
       {notif && <Notificari lista={alerte} inchide={() => setNotif(false)} deschide={deschide} faGata={faGata} />}
       {arataOnb && <Onboarding hh={hh} user={user} nume={numeMic} hhNume={numeGosp} proprietar={eProprietar} reload={reload} gata={() => setOnbGata(true)} />}
     </div>
