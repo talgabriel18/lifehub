@@ -109,7 +109,8 @@ export default {
     "factura_luna": "Factura din {luna}",
     "intoarce": "Atinge cardul ca să-l întorci",
     "top_cat": "Top categorii",
-    "scor_s": "Scor financiar"
+    "scor_s": "Scor financiar",
+    "sec_activitate": "Activitate recentă"
   },
   "exp": {
     "descriere": "Descriere",
@@ -331,7 +332,25 @@ export default {
     "fd_aurora": "Aurora",
     "fd_stele": "Stele",
     "fd_valuri": "Valuri",
-    "fd_fara": "Fără animații"
+    "fd_fara": "Fără animații",
+    "fd_anotimp": "Anotimpuri",
+    "fd_monede": "Monede",
+    "fd_orasul": "Orașul",
+    "fd_bursa": "Bursa",
+    "fd_luminite": "Luminițe",
+    "ac_smarald": "Smarald",
+    "ac_violet": "Violet",
+    "ac_rubin": "Rubin",
+    "ac_corai": "Corai",
+    "ac_lime": "Lime",
+    "ac_turcoaz": "Turcoaz",
+    "ac_argintiu": "Argintiu",
+    "ac_custom": "Alege-ți culoarea",
+    "anim": "Animații",
+    "an_complete": "Complete",
+    "an_reduse": "Reduse",
+    "an_oprite": "Oprite",
+    "an_ajutor": "Reduse oprește mișcările continue din fundal; Oprite le oprește pe toate. Implicit se urmează setarea din iPhone (Accesibilitate › Mișcare)."
   },
   "alerte": {
     "titlu": "Notificări",
@@ -438,13 +457,14 @@ export default {
     "rapoarte": "Rapoarte",
     "obiective": "Obiective de economii",
     "recurente": "Tranzacții recurente",
-    "import": "Import din CSV"
+    "import": "Import din CSV",
+    "realizari": "Realizări"
   },
   "rapid": {
     "titlu": "Adăugare rapidă",
     "adauga": "Adaugă",
-    "ex": "Scrie rapid, de exemplu: {x}",
-    "legat": "Se adaugă și la Utilități › {sec}"
+    "legat": "Se adaugă și la Utilități › {sec}",
+    "pre": "Scrie rapid, de exemplu: "
   },
   "obs": {
     "top": "Cea mai mare categorie luna aceasta: {cat} ({suma})",
@@ -604,5 +624,48 @@ export default {
     "rezultat": "Economisești ≈ {luna} pe lună, adică {an} pe an.",
     "obiectiv": "Ai atinge „{nume}” în {n} luni.",
     "fara_date": "Nu ai încă destule cheltuieli pe categorii ca să fac simularea."
+  },
+  "splash": {
+    "text": "Se pregătește gospodăria ta…"
+  },
+  "cauta": {
+    "titlu": "Caută",
+    "ph": "Caută o cheltuială, un act, o scadență…",
+    "ajutor": "Scrie cel puțin două litere. Caut în cheltuieli, venituri, scadențe, acte și evenimente.",
+    "nimic": "Nu am găsit nimic.",
+    "cheltuieli": "Cheltuieli",
+    "venituri": "Venituri",
+    "scadente": "Scadențe",
+    "documente": "Acte",
+    "evenimente": "Evenimente"
+  },
+  "rz": {
+    "titlu": "Realizări",
+    "ajutor": "Se deblochează singure, pe măsură ce îți pui ordine în bani.",
+    "deblocat": "Deblocată",
+    "blocat": "Încă blocată",
+    "noua": "Realizare nouă: {nume}",
+    "start_n": "Primul pas",
+    "start_d": "Adaugă prima tranzacție.",
+    "zece_n": "10 tranzacții",
+    "zece_d": "Înregistrează 10 cheltuieli sau venituri.",
+    "suta_n": "100 de tranzacții",
+    "suta_d": "Ai ajuns la 100 de înregistrări.",
+    "serie_n": "Serie de 7 zile",
+    "serie_d": "Notează cheltuieli 7 zile la rând.",
+    "econom_n": "Economist",
+    "econom_d": "Încheie o lună economisind cel puțin 20% din venituri.",
+    "bugete_n": "Buget de fier",
+    "bugete_d": "Respectă toate bugetele pe o lună întreagă.",
+    "obiectiv_n": "Obiectiv atins",
+    "obiectiv_d": "Strânge suma țintă a unui obiectiv.",
+    "utilitati_n": "Utilități sub control",
+    "utilitati_d": "Setează prețul la electricitate, apă și gaze.",
+    "gospodar_n": "Gospodar",
+    "gospodar_d": "Adaugă un al doilea membru în gospodărie.",
+    "la_zi_n": "La zi cu plățile",
+    "la_zi_d": "Plătește 5 scadențe și nu lăsa nicio restanță.",
+    "strangator_n": "Strângător",
+    "strangator_d": "Pune deoparte 1.000 de lei în obiective."
   }
 };
